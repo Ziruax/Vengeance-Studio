@@ -252,7 +252,7 @@ export default function App() {
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
-      const scriptTask = state.isAlreadyCleaned ? Promise.resolve(state.text) : extractSpokenScript(state.text);
+      const scriptTask = (state.isAlreadyCleaned || isTimestamped) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
       const characterTask = generateCharacterAndStyle(state.text, styleToUse);
 
       const [cleanScript, charAndStyle] = await Promise.all([
@@ -354,7 +354,7 @@ export default function App() {
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
-      const scriptTask = state.isAlreadyCleaned ? Promise.resolve(state.text) : extractSpokenScript(state.text);
+      const scriptTask = (state.isAlreadyCleaned || isTimestamped) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
       const characterTask = generateCharacterAndStyle(state.text, styleToUse);
 
       const [cleanScript, charAndStyle] = await Promise.all([
@@ -588,6 +588,7 @@ export default function App() {
 
             <textarea 
               className="flex-1 w-full card-base bg-slate-900/50 p-4 text-xs text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-none" 
+              maxLength={100000}
               placeholder={
                 state.scriptMode === 'timestamped'
                   ? "Enter a timestamped script here (each timestamp produces EXACTLY one visual prompt).\n\nExample:\n[00:00] First-person POV stick mom with ponytail, blue vest starts walking\n[00:01] Suddenly, a glowing red '50% DISCOUNT' tag drops in front of her\n[00:03] She gasps in surprise, body shaking with hand-drawn wobble lines"
@@ -603,7 +604,9 @@ export default function App() {
                   {parseTimestampedScript(state.text).length} Parsed Timestamps
                 </span>
               )}
-              <span>{state.text.length} / 50,000 Chars</span>
+              <span className={state.text.length >= 100000 ? "text-amber-500 font-bold" : ""}>
+                {state.text.length.toLocaleString()} / 100,000 Chars
+              </span>
             </div>
 
             {/* Controls */}

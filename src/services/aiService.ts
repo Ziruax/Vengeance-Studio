@@ -192,8 +192,8 @@ export async function generateImagePrompts(
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
 
-  // BATCHING LOGIC: Process in chunks of 8 prompts per call to maintain extreme detail and avoid output limits
-  const BATCH_SIZE = 8;
+  // BATCHING LOGIC: Process in chunks of 50 prompts per call (sweet spot between 40-100) for maximum speed and optimal rate limits
+  const BATCH_SIZE = 50;
   const results: { timestamp: number; prompt: string }[] = [];
   
   for (let i = 0; i < allTimestamps.length; i += BATCH_SIZE) {
@@ -212,7 +212,7 @@ export async function generateImagePrompts(
       const batchResults = await callWithRetry(async () => {
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
-          contents: `Full Narrative Content (Context Only): "${script.substring(0, 50000)}". 
+          contents: `Full Narrative Content (Context Only): "${script.substring(0, 100000)}". 
           
           TASK: Create EXACTLY ${currentBatch.length} exhaustive, ${isQalbNoor ? 'sacred geometry' : isStickman ? 'minimalist' : 'cinematic'} scene descriptions for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
           
@@ -301,8 +301,8 @@ export async function generateTimestampedImagePrompts(
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
 
-  // Process in chunks of 6 prompts per call to maintain speed, avoid proxy XHR timeouts (code 6), and ensure extreme reliability
-  const BATCH_SIZE = 6;
+  // Process in chunks of 50 prompts per call (sweet spot between 40-100) for fast throughput with gemini-3.5-flash-lite
+  const BATCH_SIZE = 50;
   const results: { timestamp: number; prompt: string }[] = [];
   
   for (let i = 0; i < scenes.length; i += BATCH_SIZE) {
@@ -410,7 +410,7 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
     return await ai.models.generateContent({
       model: GEMINI_MODEL,
       contents: `You are the Lead Concept Artist and ${isQalbNoor ? 'Sacred Geometry Spiritual Designer' : isStickman ? '2D Animator' : 'Cinematographer'}.
-      Analyze this script to identify its characters, actions, and beats: "${script.substring(0, 15000)}". 
+      Analyze this script to identify its characters, actions, and beats: "${script.substring(0, 100000)}". 
       Using the base style "${STYLE_DEFINITIONS[baseStyle] || baseStyle}", establish a "Production Bible" (Master Identity).
 
       TASK 1: CHARACTER REFERENCE PROFILES
