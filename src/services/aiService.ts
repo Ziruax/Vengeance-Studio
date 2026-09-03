@@ -32,15 +32,33 @@ async function callWithRetry<T>(
 }
 
 const STYLE_DEFINITIONS: Record<string, string> = {
-  'noir-90s': 'dark documentary noir, cinematic, 1990s crime scene aesthetic, desaturated colors, high contrast, heavy fog, rain, street lamps, silhouettes and back-views only, ABSOLUTE ANONYMITY, faces are always obscured by shadow or camera angle, shot through rain-slicked glass or foreground obstacles, wide cinematic framing, top-down evidence shots, gritty 35mm film grain.',
-  'stickman': 'ultra-simple minimalist 2D style stickman animation keyframes. Hand-drawn clean solid-line 2D stick figures with circular heads, thin stick limbs, and simple hands (optionally styled with specific custom elements like a ponytail, a small ring dot on hands, a blue vest, or a red cap). VIBRANT COLOR ACCENTS: Characters or key objects must stand out using bold, solid, vibrant colors to differentiate actions and actors. BALANCED MEDIUM-CLOSE FRAMING (9:16): Every scene must utilize comfortable 2D medium shots, medium-closeups (e.g., looking at hands/objects in front of chest), or first-person POV shot layout (e.g., viewing one\'s own color-coded stick arms and hands interacting with props) to guarantee characters are perfectly clear, readable, and highly expressive. MINIMALIST BACKGROUND: The canvas must consist of a neat solid spotless light/white backdrop with at most 1 or 2 simple minimalist outline background elements (such as a simple table line, a hand-drawn square doorway, or a single hanging lamp silhouette) to focus attention entirely on the main actions.',
-  'qalb-noor': 'Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework only, elegant faceless human silhouette in flowing hooded thobe, rendered in soft gradient. Absolute faceless anonymity: no eyes, no mouth, no facial features. Emotion is shown only by posture and the central radiant light orb in the chest (the Heart). Central heart light pulses gently with soft volumetric light rays and particles of light dust in the air. Deep gradient background washes only (Midnight Blue #0B1D3A for reflection/night, Warm Sand #E8DCC4 for fitrah, Charcoal #1A1A1A for struggle) always with a very faint Islamic 8-pointed star geometric pattern at 10% opacity. Color palette is strictly limited to: Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4, and Soft White #F7F5F0. Signatures in every frame: 1) tiny gold crescent moon in the bottom center, 2) a faint geometric halo behind the figure, 3) no text clutter. Aspect ratio is 16:9. Visual metaphors: WASWASA = thin dark smoke wisps near head; TAZKIYAH = heart light growing brighter, geometric pattern becoming clearer; SABR = figure sitting still, heart steady gold glow, sand background; ANXIETY = heart flickering amber, dark blue background, smoke increasing. Translate abstract states: "nafs whispers" as silhouette with head slightly bowed, amber heart dimming, thin dark smoke wisps near temples.'
+  'noir-90s': '1990s crime documentary noir, 35mm film photograph with authentic film grain, high-contrast desaturated color grading, wet rain-slicked asphalt, heavy mist, moody street lamps, atmospheric silhouettes and obscuring shadows, realistic gritty urban environments (rainy city alleyways, dim interrogation rooms, motel corridors), wide cinematic framing and top-down evidence angles, grounded tactile realism.',
+  'stickman': 'High-end 2D hand-drawn stickman animation production keyframe. Clean, bold ink outlines with expressive stylized stick figures (circular heads, clean stick limbs, dynamic postures). VIBRANT COLOR ACCENTS: Standout vibrant colors for key character accessories (e.g. blue vest, red cap, green tie, colorful backpack) and focal props. FULL CONTEXTUAL 2D BACKGROUND ENVIRONMENT: Every scene features a complete, highly stylized 2D hand-drawn animated background directly matching the narrative setting (e.g., illustrated 2D kitchen with counters, cupboards and sink; detailed 2D office cubicle with glowing computer screens; 2D street with storefronts, sidewalk and street lamps; classroom with blackboard and desks) with clear spatial perspective, floor planes, and atmospheric room lighting. Dynamic animation motion lines and expressive visual beats. Clean vector cell-shading aesthetic.',
+  'qalb-noor': 'Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, delicate thin gold linework, elegant faceless human silhouette in flowing hooded thobe. Absolute faceless anonymity: no eyes, no mouth, no facial features. Emotion is conveyed purely through silhouette posture and a central radiant heart orb in the chest pulsing with soft golden volumetric light rays and atmospheric light particles. Rich meditative atmospheric background washes (Midnight Blue #0B1D3A, Warm Sand #E8DCC4, Charcoal #1A1A1A) adorned with intricate faint Islamic 8-pointed star geometry at 10% opacity, serene Moorish architectural silhouettes, and warm spiritual ambient glow. Signatures: tiny gold crescent moon in bottom center, faint geometric halo behind the figure, 16:9 aspect ratio, meditative Islamic psychology aesthetic.',
+  'cinematic': 'Modern high-budget cinematic film still, shot on Arri Alexa with 35mm anamorphic lens, master film color grading, volumetric lighting, photorealistic surface textures, rich atmospheric depth, deep multi-layered environments with realistic background details, naturalistic shadows and depth of field, 8k resolution production still.',
+  'noir': 'Classic 1940s film noir cinema, black-and-white high-contrast chiaroscuro lighting, dramatic deep shadows cast through venetian blinds, rain-slicked city streets, vintage automobiles, smoke-filled detective offices, trench coats, fedoras, period architecture, moody 1940s Hollywood cinema aesthetic.',
+  'gritty': 'Raw gritty documentary cinema, 35mm textured film stock, natural desaturated color palette, authentic weathered environments, peeling paint, industrial grunge, dramatic naturalistic lighting, visceral real-world environmental storytelling, handheld camera aesthetic.',
+  'cyberpunk': 'Neo-futuristic cyberpunk aesthetic, towering megacity architecture, sprawling neon-lit alleyways, holographic advertisements, wet asphalt reflecting pink, cyan and amber lights, dense atmospheric steam rising from sewer grates, cybernetic details, high-tech dystopian worldbuilding.',
+  'anime': 'High-end Japanese animation theatrical feature film still (Makoto Shinkai / Kyoto Animation aesthetic), breathtaking hand-painted environmental backgrounds, lush skies with volumetric cumulus clouds, radiant cinematic lighting and lens flares, crisp character line art with vibrant cel-shading and expressive emotional atmosphere.',
+  'realistic': 'Ultra-realistic 8k documentary photograph, shot on Hasselblad medium format camera with 50mm lens, razor-sharp focus on subject, authentic natural lighting, true-to-life environmental textures, rich spatial depth and atmospheric perspective, zero artificial artifacts.',
+  'ethereal': 'Dreamy ethereal fine art fantasy, soft luminous lighting, volumetric god rays, floating mystical particles, lush otherworldly flora, soft mist, harmonious pastel and gold color palette, breathtaking atmospheric fantasy scenery.',
+  'gothic': 'Dark atmospheric gothic cinema, towering Victorian and neo-gothic stone architecture, vaulted archways, weathered gargoyles, dramatic moonlight through stained glass windows, dense ground fog, flickering candlelight, rich velvet and dark iron textures.',
+  'vintage': 'Authentic vintage 1970s 35mm color photograph, Kodak Portra / Kodachrome color science, warm nostalgic amber and orange tones, subtle lens halation and grain, authentic retro interior furnishings, vintage vehicles and period props.',
+  'watercolor': 'Masterful watercolor illustration on heavy cold-press textured paper, flowing watercolor pigment bleeds, delicate ink line details, translucent color washes, artistic atmospheric background splashes, painterly storytelling with rich environment detail.',
+  'oil-painting': 'Classical Renaissance / Baroque oil painting, rich impasto canvas texture, visible master brushstrokes, dramatic Rembrandt chiaroscuro lighting, deep ochres, crimsons and umber pigments, museum-quality composition and detailed period background setting.',
+  'sketch': 'Detailed architectural and figurative pencil sketch with ink wash accents, cross-hatching shading, visible graphite draftsmanship, rich textured parchment paper, expressive draft lines with background environmental perspective lines.',
+  'pixar-3d': 'High-end 3D animated cinematic feature render, Octane render quality, stylized character design with lifelike subsurface scattering, rich tactile materials (cloth weave, polished wood, glass), vibrant whimsical lighting and lush detailed 3D sets.',
+  'vaporwave': 'Retro 1980s synthwave vaporwave aesthetic, glowing neon grids, palm trees, Greco-Roman marble busts, sunset gradient skies in magenta and turquoise, CRT scanlines, surreal nostalgic dreamscapes.',
+  'steampunk': 'Elaborate Victorian steampunk aesthetic, intricate brass clockwork gears, copper pipes venting steam, riveted iron architecture, leather and tweed garments, warm glowing Edison filaments and amber gas lamps, industrial neo-Victorian workshop.',
+  'surrealist': 'Metaphysical surrealist painting inspired by Salvador Dali and René Magritte, impossible architectural perspectives, dreamlike spatial juxtapositions, crisp infinite horizons, symbolic motifs, uncanny atmospheric lighting.',
+  'minimalist': 'Sophisticated modern architectural minimalism, clean geometry, intentional negative space framing, natural architectural materials (raw concrete, blonde oak, linen), soft indirect natural daylight, carefully curated contextual environment props.'
 };
 
 const NEGATIVE_CONSTRAINTS: Record<string, string> = {
-  'noir-90s': 'clear faces, direct eye contact, identifiable features, recognizable people, bright colors, clean surroundings, smile, portrait photography',
-  'stickman': 'ultra-wide views rendering characters as tiny dots, extreme anatomy close-ups warping 2D vector shapes, 3D shapes, complex shading, photorealistic human features, real eyes, real noses, complex realistic hair, multi-layered realistic clothing textures, complex background scenery or dense environments, trees, realistic perspective and depth',
-  'qalb-noor': 'bold black outlines, sketchy marker, doodle lines, cartoon outlines, flat cartoon fills, detailed eyes, detailed mouth, facial features, human skin details, text clutter, modern cluttered backgrounds, real-world objects, photorealistic details'
+  'noir-90s': 'clear faces, direct eye contact, identifiable features, recognizable people, bright cheerful colors, flat lighting, empty void, white background',
+  'stickman': 'photorealistic human faces, realistic 3D human anatomy, photographic textures, complex 3D rendering, blurry chaotic artifacts, empty blank void',
+  'qalb-noor': 'bold black cartoon outlines, sketchy marker, doodle lines, cartoon outlines, detailed eyes, detailed mouth, human facial features, modern cluttered objects, photorealistic faces',
+  'general': 'blurry, low quality, deformed anatomy, bad proportions, watermark, text labels, logo, blank empty background, missing environment, flat lighting'
 };
 
 export const VOICES = []; // Keep empty or remove if not used elsewhere, but many components might rely on export
@@ -83,21 +101,23 @@ function safeParseJsonArray(text: string): any[] {
 
 function createFallbackPrompt(
   text: string,
-  style: string | undefined
+  style: string | undefined,
+  previousPrompt?: string
 ): string {
   const isQalbNoor = style === 'qalb-noor';
   const isStickman = style === 'stickman';
+  const continuityClause = previousPrompt ? " Continuing immediately from the preceding beat's exact position, posture, and setting:" : "";
 
   if (isQalbNoor) {
-    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, ${text}, central radiant heart light glowing softly with warm volumetric rays in the chest, deep midnight blue and warm sand gradient background wash with faint Islamic 8-pointed star geometric pattern, glowing heart light in chest, tiny gold crescent bottom center, no doodle lines, no cartoon outlines, no sketchy marker, 16:9 aspect ratio, meditative Islamic psychology style.`;
+    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework.${continuityClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}. In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
   }
 
   if (isStickman) {
-    return `Hand-drawn clean 2D stickman animation keyframe. Medium shot on spotless solid white background. Clean solid black outlines with vibrant color accent elements. Showing: ${text}. Clip starts with clean posture, dynamic disruption accent, clean minimalist outline background elements, no 3D shading, no photorealistic faces, 9:16 portrait format.`;
+    return `High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot.${continuityClause} Clean solid black outlines with vibrant color-blocked accessories. Subject and action: ${text}. The action takes place in a detailed 2D illustrated animated background environment reflecting the scene setting, with clear floor lines, spatial depth, and contextual props rendered in matching 2D line art with clean color fills. Dynamic animation motion lines, expressive framing, 9:16 portrait format.`;
   }
 
-  const baseStyle = STYLE_DEFINITIONS[style || ''] || style || 'Cinematic documentary noir, dramatic lighting, atmospheric textures, high contrast';
-  return `${baseStyle}. Scene visualization: ${text}. Detailed environment storytelling, cinematic lighting, 8k resolution feel, no text.`;
+  const baseStyle = STYLE_DEFINITIONS[style || ''] || style || 'Cinematic film still, 35mm photograph, dramatic lighting, atmospheric depth, 8k resolution';
+  return `${baseStyle}. Cinematic shot.${continuityClause} Action: ${text}. Rich, fully developed environment and background with authentic spatial depth, contextual props, architectural details, atmospheric lighting with natural shadows, high contrast, production-ready cinematic composition, no text.`;
 }
 
 export async function detectLanguage(text: string): Promise<string> {
@@ -183,10 +203,9 @@ export async function generateImagePrompts(
   const numImages = Math.max(1, Math.ceil(durationToUse / sceneTiming));
   const allTimestamps = Array.from({ length: numImages }, (_, i) => i * sceneTiming);
   
-  // Format character descriptions for the prompt
-  // Enforce zero background in each character context item for model attention
+  // Format character descriptions for the prompt without white-background constraints
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `CHARACTER "${c.name}": [Appearance: ${c.appearance}] [Background constraint: ABSOLUTELY PURE SOLID EMPTY LIGHT GRAY/WHITE BACKGROUND, NO ENVIRONMENT, NO DETAILS]`).join('\n')
+    ? characters.map(c => `CHARACTER "${c.name}": ${c.appearance} (Consistently depict these character traits, colors, wardrobe, and features whenever this character appears in a scene).`).join('\n')
     : '';
 
   const isStickman = style === 'stickman';
@@ -201,7 +220,8 @@ export async function generateImagePrompts(
     const isFirstBatch = i === 0;
     
     // Provide continuity context from the last few frames to the new batch
-    const previousContext = results.slice(-2).map(r => `[${r.timestamp}s]: ${r.prompt}`).join('\n');
+    const lastResult = results[results.length - 1];
+    const previousContext = results.slice(-3).map(r => `[Beat at ${r.timestamp}s]: "${r.prompt}"`).join('\n\n');
 
     // Pacing between batches to respect 15 RPM limit (1 req / 4s)
     if (!isFirstBatch) {
@@ -214,34 +234,47 @@ export async function generateImagePrompts(
           model: GEMINI_MODEL,
           contents: `Full Narrative Content (Context Only): "${script.substring(0, 100000)}". 
           
-          TASK: Create EXACTLY ${currentBatch.length} exhaustive, ${isQalbNoor ? 'sacred geometry' : isStickman ? 'minimalist' : 'cinematic'} scene descriptions for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
+          TASK: Create EXACTLY ${currentBatch.length} strictly synchronized, sequentially chained, production-ready image generation prompts for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
+          Every prompt must be a self-contained, complete visual description (100-160 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
+
+          CRITICAL SEQUENTIAL SYNCHRONIZATION RULE (HIGHEST PRIORITY):
+          - ALL PROMPTS MUST FORM A SEAMLESS, CONTINUOUS VISUAL TIMELINE:
+            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends and start directly from that state.
+            * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
+          - PHYSICAL ACTION & MOMENTUM CONTINUITY:
+            * If beat N depicts a subject beginning an action (e.g. reaching a hand toward a wooden drawer, standing up from a sofa, turning their head in surprise), beat N+1 MUST depict the exact immediate continuation of that physical movement (e.g. pulling the drawer open, now on their feet taking a step forward, locking eyes with the visitor).
+            * Characters NEVER reset to generic default poses or switch sides of the room between adjacent beats.
+          - 100% WARDROBE, APPEARANCE & PROP CONSISTENCY:
+            * Retain identical clothing colors, fabrics, accessories, hairstyle, physical traits, and items held across all beats in the same scene. If a character holds a prop in beat N, they are still holding or actively interacting with that exact prop in beat N+1.
+          - ENVIRONMENT & LIGHTING PERSISTENCE:
+            * Keep the exact same room, wall textures, furniture placement, window positions, background props, and atmospheric lighting (source, direction, color temperature) across consecutive frames in the scene.
+          - MOTIVATED TRANSITIONS:
+            * If and only if the story explicitly moves to a completely new setting (e.g. cutting from an interior kitchen to an exterior rain-soaked street), specify: "Scene transition cut to [new environment]...", while preserving character wardrobe, carried items, and continuous narrative logic.
           
-          ${characterContext ? `CHARACTER DESIGNS (PERPETUAL - MANDATORY VISUAL CONSISTENCY):
+          ${characterContext ? `CHARACTER REFERENCE PROFILES (MANDATORY VISUAL CONSISTENCY):
 ${characterContext}
 
-STRICT EXPLICIT CHARACTER NAME RULE: You MUST use the exact name of the character (e.g., if a character is named "ST_MOM", refer to them EXACTLY as "ST_MOM" in your visual prompts). Never alter or abbreviate character names. Let their actions and style match their profiles precisely.` : ''}
+STRICT EXPLICIT CHARACTER NAME RULE: Refer to characters using their defined names (e.g., "${characters?.[0]?.name || 'CHARACTER'}"). Preserve their visual identity, clothing, and distinctive features accurately in every scene.` : ''}
           ${STYLE_DEFINITIONS[style || ''] ? `ARTISTIC STYLE (PERPETUAL): ${STYLE_DEFINITIONS[style!]}` : style ? `ARTISTIC STYLE: ${style}` : ''}
           
-          ${!isFirstBatch ? `CONTINUITY CONTEXT (PREVIOUS BEATS):\n${previousContext}\n\nSTRICTLY ENSURE THE NEW BEATS PROGRESS SEAMLESSLY FROM THESE LATEST VISUALS.` : ''}
+          ${!isFirstBatch && lastResult ? `MANDATORY BATCH-TO-BATCH SYNCHRONIZATION:
+The preceding batch ended at [${lastResult.timestamp}s] with this exact visual prompt:
+"${lastResult.prompt}"
 
-          ${isQalbNoor ? `QALB NOOR DIRECTIVES (CRITICAL):
-          - STYLE ANCHOR: Start every prompt with "Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework,".
-          - STYLE LOCK END: End every prompt with "deep gradient background with faint Islamic geometric pattern, glowing heart light in chest, tiny gold crescent bottom center, no doodle lines, no cartoon outlines, no sketchy marker, 16:9 aspect ratio, meditative Islamic psychology style."
-          - ALWAYS DESCRIBE: Silhouette pose, flowing hooded thobe, heart color and brightness (Warm Gold for reflection/faith, Sage Green for peace/sakina, Deep Amber for struggle/anger, Dusty Blue for sadness), light rays, faint geometric halo, and tiny gold crescent in the bottom center.
-          - ABSOLUTE FACELESS ANONYMITY: Strictly NO eyes, NO mouth, NO human facial features. Emotion is conveyed through silhouette posture and heart light.
-          - BACKGROUNDS: Deep gradient background washes only (Midnight Blue #0B1D3A, Warm Sand #E8DCC4, or Charcoal #1A1A1A) with faint 10% opacity Islamic 8-pointed star geometry.` : isStickman ? `STICKMAN DIRECTIVES (CRITICAL):
-          - FIRST-PERSON POV & MEDIUM-CLOSE FRAMING: When appropriate or specified, construct the frame from a first-person point-of-view (POV) perspective (e.g., viewing your own simple black-line or colored stick-arms, hands with a ring dot, or showing a ponytail, a blue vest in the frame). Ensure all shots are framed in beautiful medium-to-close views. Avoid ultra-wide scopes (which render characters as microscopic pixels).
-          - FULL CHARACTER VISUAL CUSTOMIZATION (COLOR & BLACK-LINE CONTRAST): Give stick figures highly defined, distinctive, and vibrant attributes. Use bold black outlines or bright solid colors (e.g., a "black-line stick mom with ponytail, blue vest, thin arms and small hands with a ring dot") so they pop immediately.
-          - BEAT-BY-BEAT TIMELINE PROGRESSION: For each timestamp prompt, describe the short dynamic sequence of events occurring in the frame:
-            * Clip starts [BEAT1 simple action]: A simple initial movement, gesture, or posture.
-            * At 1 second [BEAT2 disruption with specific number/text or symbol]: A sudden focal element, disruption, symbol, or a simple glowing color emblem that interrupts the flow.
-            * By 3 seconds [BEAT3 reaction + wobble description]: A dramatic physical reaction, accompanied by specific hand-drawn wobble lines, vibrating ripples, or exclamation elements representing shock.
-          - DYNAMIC CAMERA MOVEMENT: Add dynamic camera direction verbs in your descriptives (e.g., "camera jerks then pans to reveal...", "camera violently shakes then tilts up towards...").
-          - MINIMALIST BACKGROUND: Keep backgrounds clean on a spotless solid white layout, displaying AT MOST 2 simple outline background elements (e.g., a simple table line, a hanging light bulb outline) to anchor the scene. Minimalist 2D hand-drawn animation style, 9:16 portrait format.` : `CINEMATIC DIRECTIVES (CRITICAL):
-          - EXHAUSTIVE DETAIL: Describe every square inch of the frame (100-150 words per beat).
-          - ENVIRONMENT STORYTELLING: Detailed wall textures, specific lighting, weather, and background clutter.
-          - MULTIPLE PEOPLE: Populate scenes with supporting extras and moving crowds to feel high-budget.
-          - MOVIE REALISM: Use camera lens specs, lighting profiles, and technical framing terms.`}
+THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK UP DIRECTLY FROM THIS EXACT VISUAL MOMENT AND SETTING, continuing the subject's ongoing action and maintaining the exact same room, lighting, wardrobe, and props!` : ''}
+
+          MANDATORY PRODUCTION-READY PROMPT REQUIREMENTS:
+          1. MANDATORY RELEVANT BACKGROUND & ENVIRONMENT:
+             - Every single prompt MUST include a rich, detailed, contextual background setting directly derived from the narrative script (e.g., kitchen with cabinets and dirty dishes; dark rain-soaked street with flickering streetlamps; modern courtroom with wooden benches; cozy living room with couch and family photos; high-school hallway with lockers).
+             - NEVER generate an empty white void, blank backdrop, or missing background. Describe room architecture, wall textures, flooring, furniture, windows, weather, and environmental background objects with spatial depth (foreground, midground, and background layers).
+          2. PRIMARY SUBJECT & DYNAMIC ACTION:
+             - Clearly describe the subject's exact pose, dynamic action, facial expression/emotion, interaction with objects, and clothing details.
+          3. LIGHTING & ATMOSPHERE:
+             - Specify the lighting source and mood (e.g., warm golden sunlight through window, moody dim lamp, dramatic rim lighting, cool fluorescent hum, neon reflections on wet surfaces), volumetric dust motes, rain, or mist.
+          4. CAMERA & COMPOSITION:
+             - Specify shot type (e.g., cinematic wide establishing shot, medium shot, dramatic close-up, first-person POV, over-the-shoulder), camera angle (eye-level, low angle, Dutch tilt), and depth of field.
+          5. ARTISTIC MEDIUM & STYLE DETAILS:
+             ${isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
           - NO TEXT: Strictly NO letters or numbers in the visuals.
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
@@ -272,9 +305,10 @@ STRICT EXPLICIT CHARACTER NAME RULE: You MUST use the exact name of the characte
     } catch (error) {
       console.warn(`Batch starting at ${currentBatch[0]}s failed after retries. Using fallback prompts.`, error);
       for (const ts of currentBatch) {
+        const prevPrompt = results[results.length - 1]?.prompt;
         results.push({
           timestamp: ts,
-          prompt: createFallbackPrompt(`Narrative moment at ${ts}s`, style)
+          prompt: createFallbackPrompt(`Narrative beat at ${ts}s advancing action from previous moment`, style, prevPrompt)
         });
       }
     }
@@ -293,9 +327,9 @@ export async function generateTimestampedImagePrompts(
   style?: string,
   onProgress?: (progress: number) => void
 ) {
-  // Format character descriptions for the prompt
+  // Format character descriptions for the prompt without white-background constraints
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `CHARACTER "${c.name}": [Appearance: ${c.appearance}] [Background constraint: ABSOLUTELY PURE SOLID EMPTY LIGHT GRAY/WHITE BACKGROUND, NO ENVIRONMENT, NO DETAILS]`).join('\n')
+    ? characters.map(c => `CHARACTER "${c.name}": ${c.appearance} (Consistently depict these character traits, colors, wardrobe, and features whenever this character appears in a scene).`).join('\n')
     : '';
 
   const isStickman = style === 'stickman';
@@ -310,10 +344,11 @@ export async function generateTimestampedImagePrompts(
     const isFirstBatch = i === 0;
     
     // Provide continuity context from the last few frames to the new batch
-    const previousContext = results.slice(-2).map(r => `[${r.timestamp}s]: ${r.prompt}`).join('\n');
+    const lastResult = results[results.length - 1];
+    const previousContext = results.slice(-3).map(r => `[Beat at ${r.timestamp}s]: "${r.prompt}"`).join('\n\n');
 
     // Format the current batch as a list of scenes to describe
-    const scenesToDescribe = currentBatch.map(s => `Timestamp: ${s.timestampStr} (${s.seconds}s)\nNarrative Action/Dialogue: "${s.text}"`).join('\n\n');
+    const scenesToDescribe = currentBatch.map((s, idx) => `Timestamp: ${s.timestampStr} (${s.seconds}s) [Beat #${i + idx + 1}]\nNarrative Action/Dialogue: "${s.text}"`).join('\n\n');
 
     // Pacing between batches to respect 15 RPM limit and prevent rate limit exhaustion
     if (!isFirstBatch) {
@@ -326,38 +361,51 @@ export async function generateTimestampedImagePrompts(
           model: GEMINI_MODEL,
           contents: `Full Storyboard Conversion Request.
           
-          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE detailed, continuous, specific ${isQalbNoor ? 'sacred geometry' : isStickman ? 'minimalist' : 'cinematic'} text-to-image prompt. Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
+          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt (100-160 words). Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
+          Every prompt must be self-contained and immediately ready to be pasted into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
           
+          CRITICAL SEQUENTIAL SYNCHRONIZATION RULE (HIGHEST PRIORITY):
+          - ALL PROMPTS MUST FORM A SEAMLESS, SYNCHRONIZED VISUAL TIMELINE:
+            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends and start directly from that state.
+            * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
+          - PHYSICAL ACTION & MOMENTUM CONTINUITY:
+            * Trace the ongoing physical movement and momentum from beat to beat. If Beat 1 describes a subject walking toward a desk, Beat 2 must show them arriving at the desk and placing their hands or objects on it in the same space.
+            * Never reset subjects to disconnected static poses or flip sides of the room between consecutive timestamps.
+          - 100% UNBROKEN CHARACTER & WARDROBE CONSISTENCY:
+            * Characters must maintain identical facial features, body proportions, clothing items, fabrics, colors, and carried props across every scene beat.
+          - PERSISTENT SETTING & LIGHTING:
+            * The environment (walls, furniture layout, props, window positions, weather, and light direction) must remain completely stable and physically consistent from beat to beat.
+          - MOTIVATED CUTS ONLY:
+            * When the script introduces an explicit location or time jump, denote: "Scene transition cut to [new location]...", carrying over all persistent character clothing and props.
+
           TIMESTAMPS TO CONVERT:
           ${scenesToDescribe}
           
-          ${characterContext ? `CHARACTER DESIGNS (PERPETUAL - MANDATORY VISUAL CONSISTENCY):
+          ${characterContext ? `CHARACTER REFERENCE PROFILES (VISUAL CONTINUITY):
 ${characterContext}
 
-STRICT EXPLICIT CHARACTER NAME RULE: You MUST use the exact name of the character (e.g., if a character is named "ST_MOM", refer to them EXACTLY as "ST_MOM" in your visual prompts). Never alter or abbreviate character names. Let their actions and style match their profiles precisely.` : ''}
-          ${STYLE_DEFINITIONS[style || ''] ? `ARTISTIC STYLE (PERPETUAL): ${STYLE_DEFINITIONS[style!]}` : style ? `ARTISTIC STYLE: ${style}` : ''}
+STRICT CHARACTER NAME RULE: Refer to characters using their defined names (e.g., "${characters?.[0]?.name || 'CHARACTER'}"). Preserve their visual identity, clothing, and distinctive features accurately in every scene.` : ''}
+          ${STYLE_DEFINITIONS[style || ''] ? `MASTER ARTISTIC STYLE: ${STYLE_DEFINITIONS[style!]}` : style ? `MASTER ARTISTIC STYLE: ${style}` : ''}
           
-          ${!isFirstBatch ? `CONTINUITY CONTEXT (PREVIOUS BEATS):\n${previousContext}\n\nSTRICTLY ENSURE THE NEW BEATS PROGRESS SEAMLESSLY FROM THESE LATEST VISUALS.` : ''}
+          ${!isFirstBatch && lastResult ? `MANDATORY BATCH-TO-BATCH SYNCHRONIZATION:
+The previous batch ended at [${lastResult.timestamp}s] with this exact prompt:
+"${lastResult.prompt}"
 
-          ${isQalbNoor ? `QALB NOOR DIRECTIVES (CRITICAL):
-          - STYLE ANCHOR: Start every prompt with "Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework,".
-          - STYLE LOCK END: End every prompt with "deep gradient background with faint Islamic geometric pattern, glowing heart light in chest, tiny gold crescent bottom center, no doodle lines, no cartoon outlines, no sketchy marker, 16:9 aspect ratio, meditative Islamic psychology style."
-          - ALWAYS DESCRIBE: Silhouette pose, flowing hooded thobe, heart color and brightness (Warm Gold for reflection/faith, Sage Green for peace/sakina, Deep Amber for struggle/anger, Dusty Blue for sadness), light rays, faint geometric halo, and tiny gold crescent in the bottom center.
-          - ABSOLUTE FACELESS ANONYMITY: Strictly NO eyes, NO mouth, NO human facial features. Emotion is conveyed through silhouette posture and the central glowing heart orb.
-          - ABSTRACT STATES: Translate spiritual states visually (waswasa = thin dark smoke wisps near head; tazkiyah = heart light growing brighter with geometric clarity; sabr = seated silhouette with steady gold heart glow).` : isStickman ? `STICKMAN DIRECTIVES (CRITICAL):
-          - FIRST-PERSON POV & MEDIUM-CLOSE FRAMING: When appropriate or specified in the action, construct the frame from a first-person point-of-view (POV) perspective (e.g., viewing your own simple black-line or colored stick-arms, hands with a ring dot, or showing a ponytail, a blue vest in the frame). Ensure all shots are framed in beautiful medium-to-close views. Avoid ultra-wide scopes (which render characters as microscopic pixels).
-          - FULL CHARACTER VISUAL CUSTOMIZATION (COLOR & BLACK-LINE CONTRAST): Give stick figures highly defined, distinctive, and vibrant attributes. Use bold black outlines or bright solid colors (e.g., a "black-line stick mom with ponytail, blue vest, thin arms and small hands with a ring dot") so they pop immediately.
-          - BEAT-BY-BEAT TIMELINE PROGRESSION: For each timestamp prompt, describe the short dynamic sequence of events occurring in the frame:
-            * Clip starts [BEAT1 simple action]: A simple initial movement, gesture, or posture.
-            * At 1 second [BEAT2 disruption with specific number/text or symbol]: A sudden focal element, disruption, symbol, or a simple glowing color emblem that interrupts the flow.
-            * By 3 seconds [BEAT3 reaction + wobble description]: A dramatic physical reaction, accompanied by specific hand-drawn wobble lines, vibrating ripples, or exclamation elements representing shock.
-          - DYNAMIC CAMERA MOVEMENT: Add dynamic camera direction verbs in your descriptives (e.g., "camera jerks then pans to reveal...", "camera violently shakes then tilts up towards...").
-          - MINIMALIST BACKGROUND: Keep backgrounds clean on a spotless solid white layout, displaying AT MOST 2 simple outline background elements (e.g., a simple table line, a hanging light bulb outline) to anchor the scene. Minimalist 2D hand-drawn animation style, 9:16 portrait format.` : `CINEMATIC DIRECTIVES (CRITICAL):
-          - EXHAUSTIVE DETAIL: Describe every square inch of the frame (100-150 words per beat).
-          - ENVIRONMENT STORYTELLING: Detailed wall textures, specific lighting, weather, and background clutter.
-          - MULTIPLE PEOPLE: Populate scenes with supporting extras and moving crowds to feel high-budget.
-          - MOVIE REALISM: Use camera lens specs, lighting profiles, and technical framing terms.`}
-          - NO TEXT: Strictly NO letters or numbers in the visuals unless explicitly requested as dynamic cartoon graphic elements.
+THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PICK UP DIRECTLY FROM THIS EXACT MOMENT, ACTION, AND SETTING, continuing smoothly without visual disconnect!` : ''}
+
+          MANDATORY PRODUCTION-READY PROMPT REQUIREMENTS:
+          1. MANDATORY RELEVANT BACKGROUND & ENVIRONMENT:
+             - Every single prompt MUST include a rich, detailed, contextual background setting directly derived from the narrative script (e.g., kitchen with cabinets and dirty dishes; dark rain-soaked street with flickering streetlamps; modern courtroom with wooden benches; cozy living room with couch and family photos; high-school hallway with lockers).
+             - NEVER generate an empty white void, blank backdrop, or missing background. Describe room architecture, wall textures, flooring, furniture, windows, weather, and environmental background objects with spatial depth (foreground, midground, and background layers).
+          2. PRIMARY SUBJECT & DYNAMIC ACTION:
+             - Clearly describe the subject's exact pose, dynamic action, facial expression/emotion, interaction with objects, and clothing details.
+          3. LIGHTING & ATMOSPHERE:
+             - Specify the lighting source and mood (e.g., warm golden sunlight through window, moody dim lamp, dramatic rim lighting, cool fluorescent hum, neon reflections on wet surfaces), volumetric dust motes, rain, or mist.
+          4. CAMERA & COMPOSITION:
+             - Specify shot type (e.g., cinematic wide establishing shot, medium shot, dramatic close-up, first-person POV, over-the-shoulder), camera angle (eye-level, low angle, Dutch tilt), and depth of field.
+          5. ARTISTIC MEDIUM & STYLE DETAILS:
+             ${isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
+          - NO TEXT: Strictly NO letters or numbers in the visuals.
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
@@ -387,9 +435,10 @@ STRICT EXPLICIT CHARACTER NAME RULE: You MUST use the exact name of the characte
     } catch (error) {
       console.warn(`Timestamp batch starting at index ${i} failed after retries. Generating high-quality fallback prompts.`, error);
       for (const scene of currentBatch) {
+        const prevPrompt = results[results.length - 1]?.prompt;
         results.push({
           timestamp: scene.seconds,
-          prompt: createFallbackPrompt(scene.text, style)
+          prompt: createFallbackPrompt(scene.text, style, prevPrompt)
         });
       }
     }
@@ -416,13 +465,14 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
       TASK 1: CHARACTER REFERENCE PROFILES
       Identify EVERY character mentioned in the narrative. For each character, create a separate profile.
       STRICT PROHIBITION (CRITICAL): You are FORBIDDEN from using names or likenesses of real celebrities.
-      - ABSOLUTELY NO BACKGROUND OR ENVIRONMENT: Each character description MUST focus ONLY on the character itself, rendered on a completely spotless, 100% white or light-gray backdrop. There must be no floor line, no scenery, no horizon, no furniture, and no shadow. This is critical for generating clean reference-image visual assets to preserve character consistency!
+      - FOCUS PURELY ON CHARACTER TRAITS & WARDROBE: Describe only the character's clothing, physical build, colors, distinctive accessories, hair/silhouette traits, and style.
+      - DO NOT specify white voids or empty studio backgrounds in their profile. Characters will be situated inside rich narrative scene environments.
       - EXACT AND CONCISE NAMING: Assign an exact, unique name to each character, and use it consistently.
-      - ${isQalbNoor ? `QALB NOOR SPECIFICATION: Each profile is an elegant faceless human silhouette in a flowing hooded thobe, rendered in soft light gradients with thin gold linework. Absolute facelessness (no eyes, no mouth). Emotion is shown only by posture and the central glowing radiant heart orb in the chest.` : isStickman ? `STICKMAN SPECIFICATION: Since this is drawn in a simple 2D stickman animation style, describe them purely as simple 2D stick figures. Give each character a distinct, vibrant, solid-colored outline, solid color-coded head circle, or highly visible solid-colored accessory (e.g., "A simple hand-drawn black-line stick mom with ponytail, blue vest, thin arms and small hands with a ring dot" or "A simple hand-drawn black stick figure with a solid bright red head-circle and a bold yellow tie") to differentiate them clearly. Do NOT describe complex faces, hair, human skin, or real clothes.` : `PHYSICALITY & WARDROBE: Specify age, features, and precise clothing. Describe facial features like "weathered skin," "heavy brow," or "a sharp, calculating gaze."`}
+      - ${isQalbNoor ? `QALB NOOR SPECIFICATION: Each profile is an elegant faceless human silhouette in a flowing hooded thobe, rendered in soft light gradients with thin gold linework. Absolute facelessness (no eyes, no mouth). Emotion is shown only by posture and the central glowing radiant heart orb in the chest.` : isStickman ? `STICKMAN SPECIFICATION: Since this is drawn in a high-end 2D stickman animation style, describe them as expressive 2D stick figures. Give each character a distinct, vibrant, solid-colored outline, solid color-coded head circle, or highly visible solid-colored accessory (e.g., "A hand-drawn black-line stick mom with ponytail, blue vest, thin arms and small hands with a ring dot" or "A hand-drawn black stick figure with a solid bright red head-circle and a bold yellow tie") to differentiate them clearly. Do NOT describe complex photorealistic human faces or real photorealistic clothes.` : `PHYSICALITY & WARDROBE: Specify age, features, and precise clothing fabrics and colors. Describe facial features like "weathered skin," "heavy brow," or "a sharp, calculating gaze."`}
 
-      TASK 2: ${isQalbNoor ? 'SACRED GEOMETRY VISUAL BLUEPRINT' : isStickman ? 'MINIMALIST 2D ANIMATION BLUEPRINT' : 'ATMOSPHERIC CINEMATOGRAPHY BLUEPRINT'}
+      TASK 2: ${isQalbNoor ? 'SACRED GEOMETRY VISUAL BLUEPRINT' : isStickman ? '2D ANIMATED ENVIRONMENT & VISUAL BLUEPRINT' : 'ATMOSPHERIC CINEMATOGRAPHY BLUEPRINT'}
       Create a technical layout specification tailored to the narrative's soul. Include:
-      - ${isQalbNoor ? `SACRED GEOMETRY SPECS: Specify palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `MINIMALIST 2D ANIMATION SPECS: Specify the visual layout of simple black-line stick figures moving across a solid white canvas, the thickness of the ink strokes, and the placement of clean flat lines to convey dramatic movements or emotion lines (like squiggly angry lines or shock halos).` : `TECHNICAL LIGHTING & CAMERA SPECS: Specify lens type, lighting angles/chiaroscuro, atmospheric effects like mist/smoke, and realistic textures (metal, wood, rust) that inhabit the frame.`}
+      - ${isQalbNoor ? `SACRED GEOMETRY SPECS: Specify palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Specify the visual layout of 2D illustrated background environments (e.g. rooms with floor perspective lines, walls, counters, windows, furniture), vibrant color fills, ink line thickness, and dynamic animation motion lines (shock halos, wobble vibration lines, speed lines).` : `TECHNICAL LIGHTING & CAMERA SPECS: Specify lens type, lighting angles/chiaroscuro, atmospheric effects like mist/smoke, and realistic textures (metal, wood, rust, rain) that inhabit the scene environment.`}
 
       Output as JSON object.`,
       config: {

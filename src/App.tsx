@@ -22,7 +22,9 @@ import {
   Sparkles,
   RefreshCw,
   FileDown,
-  Timer
+  Timer,
+  Copy,
+  Check
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { 
@@ -62,8 +64,15 @@ export default function App() {
   const [currentStep, setCurrentStep] = useState<string>('idle'); // idle, generating-voice, generating-prompts, finished
   const [progress, setProgress] = useState(0);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('saved');
+  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const copyPrompt = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedPromptId(id);
+    setTimeout(() => setCopiedPromptId(null), 2000);
+  };
 
   const stopGeneration = () => {
     if (abortControllerRef.current) {
@@ -749,7 +758,12 @@ export default function App() {
               ) : state.imagePrompts.length > 0 ? (
                 <div className="max-w-4xl mx-auto space-y-8">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Storyboard Sequence</h3>
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Synchronized Storyboard</h3>
+                      <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 font-mono font-semibold tracking-wide">
+                        Synchronized Sequence
+                      </span>
+                    </div>
                     <div className="flex items-center gap-3">
                       <button onClick={downloadPrompts} className="text-[9px] font-bold text-slate-500 hover:text-red-500 uppercase tracking-widest flex items-center gap-1.5">
                         <Download className="w-3 h-3" /> Export TXT
@@ -782,8 +796,34 @@ export default function App() {
                         className="card-base p-5 hover:bg-slate-900/80 transition-colors"
                       >
                          <div className="flex justify-between items-center mb-3">
-                            <span className="text-[10px] font-bold text-red-500 uppercase">Beat {idx + 1}</span>
-                            <span className="text-[10px] font-mono text-slate-600">{p.timestamp}s</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold text-red-500 uppercase">Beat {idx + 1}</span>
+                              {idx > 0 && (
+                                <span className="text-[9px] text-emerald-400/80 font-mono flex items-center gap-1 bg-emerald-950/30 px-1.5 py-0.5 rounded border border-emerald-900/40">
+                                  ↳ Continues from Beat {idx}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-[10px] font-mono text-slate-500">{p.timestamp}s</span>
+                              <button
+                                onClick={() => copyPrompt(p.id, p.prompt)}
+                                className="text-[10px] font-mono text-slate-400 hover:text-white transition-colors flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700"
+                                title="Copy prompt for Midjourney / Flux / DALL-E"
+                              >
+                                {copiedPromptId === p.id ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-400" />
+                                    <span className="text-emerald-400">Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3 text-slate-400" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
                          </div>
                          <p className="text-xs text-slate-300 leading-relaxed italic">
                            {p.prompt}
