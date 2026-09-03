@@ -29,3 +29,48 @@ export function downloadFile(url: string, filename: string) {
   a.click();
   document.body.removeChild(a);
 }
+
+export interface TimestampedScene {
+  timestampStr: string;
+  seconds: number;
+  text: string;
+}
+
+export function parseTimestampedScript(script: string): TimestampedScene[] {
+  const lines = script.split('\n');
+  const scenes: TimestampedScene[] = [];
+  
+  // Regex to match timestamps like [00:00], [0:00], 00:00, 0:00, [00:00:00], etc.
+  // Group 1: optional hours, Group 2: minutes, Group 3: seconds, Group 4: text content on that line.
+  const regex = /(?:\[)?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\])?(?:[\s\-:–—]+)?(.*)/i;
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    
+    const match = trimmed.match(regex);
+    if (match) {
+      const hoursStr = match[1];
+      const minutesStr = match[2];
+      const secondsStr = match[3];
+      const content = match[4]?.trim() || '';
+      
+      const hours = hoursStr ? parseInt(hoursStr, 10) : 0;
+      const minutes = parseInt(minutesStr, 10);
+      const seconds = parseInt(secondsStr, 10);
+      
+      const totalSeconds = hours * 3600 + minutes * 60 + seconds;
+      const timestampLabel = hoursStr 
+        ? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+        : `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+      scenes.push({
+        timestampStr: timestampLabel,
+        seconds: totalSeconds,
+        text: content || trimmed
+      });
+    }
+  }
+  
+  return scenes;
+}

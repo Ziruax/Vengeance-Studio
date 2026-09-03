@@ -5,20 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vengeance Studio | Cinematic VO</title>
     <script>
-      // Protection against libraries trying to overwrite read-only fetch
+      // Protection against environments where window.fetch has only a getter without a setter
       (function() {
         try {
-          const descriptor = Object.getOwnPropertyDescriptor(window, 'fetch');
-          if (descriptor && !descriptor.writable && !descriptor.set) {
-            console.log('Vengeance Studio: window.fetch is a read-only getter. Patching to prevent crashes.');
-            const originalFetch = window.fetch;
-            Object.defineProperty(window, 'fetch', {
-              get: function() { return originalFetch; },
-              set: function(v) { console.warn('Blocked attempt to overwrite fetch:', v); },
-              configurable: true
-            });
-          }
-        } catch (e) {}
+          var origFetch = typeof window !== 'undefined' && window.fetch ? window.fetch.bind(window) : null;
+          var activeFetch = origFetch;
+          Object.defineProperty(window, 'fetch', {
+            get: function() {
+              return activeFetch;
+            },
+            set: function(val) {
+              if (typeof val === 'function') {
+                activeFetch = val;
+              }
+            },
+            configurable: true,
+            enumerable: true
+          });
+        } catch (e) {
+          try {
+            if (typeof Window !== 'undefined' && Window.prototype) {
+              var pFetch = Window.prototype.fetch;
+              Object.defineProperty(Window.prototype, 'fetch', {
+                get: function() { return pFetch; },
+                set: function(val) { pFetch = val; },
+                configurable: true,
+                enumerable: true
+              });
+            }
+          } catch (err) {}
+        }
       })();
     </script>
   </head>

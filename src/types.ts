@@ -23,6 +23,7 @@ export enum ImageStyle {
   VAPORWAVE = 'vaporwave',
   NOIR_90S = 'noir-90s',
   STICKMAN = 'stickman',
+  QALB_NOOR = 'qalb-noor',
   CUSTOM = 'custom'
 }
 
@@ -52,4 +53,5 @@ export interface ProjectState {
   imagePrompts: ImagePrompt[];
   hasGeneratedPrompts: boolean;
   isAlreadyCleaned?: boolean;
+  scriptMode?: 'standard' | 'timestamped';
 }

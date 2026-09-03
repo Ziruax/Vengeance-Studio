@@ -31,6 +31,7 @@ import {
 } from './types';
 import { 
   generateImagePrompts, 
+  generateTimestampedImagePrompts,
   generateCharacterAndStyle,
   extractSpokenScript,
   detectLanguage,
@@ -39,6 +40,7 @@ import {
   cn, 
   estimateDuration, 
   downloadFile,
+  parseTimestampedScript,
 } from './lib/utils';
 import { saveProject, loadProject, clearProject, exportProject, importProject } from './lib/persistence';
 
@@ -46,14 +48,15 @@ export default function App() {
   const [state, setState] = useState<ProjectState>({
     text: '',
     language: 'Auto Detect',
-    imageStyle: ImageStyle.NOIR_90S,
+    imageStyle: ImageStyle.STICKMAN, // Defaulting to STICKMAN style based on user request "improve stickman animation style"
     isGenerating: false,
     durationEstimate: 0,
     imagePrompts: [],
     hasGeneratedPrompts: false,
     customDuration: undefined,
     sceneTiming: 5,
-    isAlreadyCleaned: true
+    isAlreadyCleaned: true,
+    scriptMode: 'standard'
   });
 
   const [currentStep, setCurrentStep] = useState<string>('idle'); // idle, generating-voice, generating-prompts, finished
@@ -166,27 +169,49 @@ export default function App() {
     setProgress(10);
     setErrorDetails(null);
 
+    const isTimestamped = state.scriptMode === 'timestamped';
+
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       const { characters, style } = await generateCharacterAndStyle(state.cleanScript, styleToUse);
       setProgress(40);
 
-      const duration = state.customDuration || estimateDuration(state.cleanScript, 1.0);
-      const promptSequence = await generateImagePrompts(
-        state.cleanScript, 
-        duration, 
-        characters, 
-        style, 
-        state.sceneTiming, 
-        state.customDuration,
-        (p) => setProgress(40 + Math.floor(p * 0.59))
-      );
-      
-      const imagePrompts = promptSequence.map(p => ({
-        id: crypto.randomUUID(),
-        timestamp: p.timestamp,
-        prompt: p.prompt
-      }));
+      let imagePrompts;
+
+      if (isTimestamped) {
+        const parsedScenes = parseTimestampedScript(state.cleanScript);
+        if (parsedScenes.length === 0) {
+          throw new Error("No timestamp formats (e.g., [00:03] or 0:05) found to convert. Please ensure your script matches timestamp format.");
+        }
+        const timestampedSequence = await generateTimestampedImagePrompts(
+          parsedScenes,
+          characters,
+          style,
+          (p) => setProgress(40 + Math.floor(p * 0.59))
+        );
+        imagePrompts = timestampedSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+      } else {
+        const duration = state.customDuration || estimateDuration(state.cleanScript, 1.0);
+        const promptSequence = await generateImagePrompts(
+          state.cleanScript, 
+          duration, 
+          characters, 
+          style, 
+          state.sceneTiming, 
+          state.customDuration,
+          (p) => setProgress(40 + Math.floor(p * 0.59))
+        );
+        
+        imagePrompts = promptSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+      }
 
       setState(prev => ({ 
         ...prev, 
@@ -222,10 +247,11 @@ export default function App() {
     setProgress(5);
     setErrorDetails(null);
 
+    const isTimestamped = state.scriptMode === 'timestamped';
+
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
-      // Parallel extraction, character generation, and language detection (if needed for context)
       const scriptTask = state.isAlreadyCleaned ? Promise.resolve(state.text) : extractSpokenScript(state.text);
       const characterTask = generateCharacterAndStyle(state.text, styleToUse);
 
@@ -239,23 +265,44 @@ export default function App() {
       setProgress(40);
 
       setCurrentStep('generating-prompts');
-      const duration = state.customDuration || estimateDuration(cleanScript, 1.0);
-      const promptSequence = await generateImagePrompts(
-        cleanScript, 
-        duration, 
-        characters, 
-        style, 
-        state.sceneTiming, 
-        state.customDuration,
-        (p) => setProgress(40 + Math.floor(p * 0.59))
-      );
-      if (controller.signal.aborted) throw new Error("Aborted");
-      
-      const imagePrompts = promptSequence.map(p => ({
-        id: crypto.randomUUID(),
-        timestamp: p.timestamp,
-        prompt: p.prompt
-      }));
+      let imagePrompts;
+      let duration = state.customDuration || estimateDuration(cleanScript, 1.0);
+
+      if (isTimestamped) {
+        const parsedScenes = parseTimestampedScript(cleanScript);
+        if (parsedScenes.length === 0) {
+          throw new Error("No timestamp formats (e.g., [00:03] or 0:05) found to convert. Please check your script format.");
+        }
+        const timestampedSequence = await generateTimestampedImagePrompts(
+          parsedScenes,
+          characters,
+          style,
+          (p) => setProgress(40 + Math.floor(p * 0.59))
+        );
+        if (controller.signal.aborted) throw new Error("Aborted");
+        imagePrompts = timestampedSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+        duration = imagePrompts.length > 0 ? Math.max(...imagePrompts.map(p => p.timestamp)) : 0;
+      } else {
+        const promptSequence = await generateImagePrompts(
+          cleanScript, 
+          duration, 
+          characters, 
+          style, 
+          state.sceneTiming, 
+          state.customDuration,
+          (p) => setProgress(40 + Math.floor(p * 0.59))
+        );
+        if (controller.signal.aborted) throw new Error("Aborted");
+        imagePrompts = promptSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+      }
 
       setState(prev => ({ 
         ...prev, 
@@ -302,6 +349,8 @@ export default function App() {
     setProgress(5);
     setErrorDetails(null);
 
+    const isTimestamped = state.scriptMode === 'timestamped';
+
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
@@ -319,24 +368,49 @@ export default function App() {
       setProgress(25);
       setCurrentStep('generating-prompts'); 
 
-      const estDuration = state.customDuration || estimateDuration(cleanScript, 1.0);
-      const promptSequence = await generateImagePrompts(
-        cleanScript, 
-        estDuration, 
-        characters, 
-        style, 
-        state.sceneTiming, 
-        state.customDuration,
-        (p) => setProgress(25 + Math.floor(p * 0.65))
-      );
+      let imagePrompts;
+      let estDuration = state.customDuration || estimateDuration(cleanScript, 1.0);
 
-      if (controller.signal.aborted) throw new Error("Aborted");
+      if (isTimestamped) {
+        const parsedScenes = parseTimestampedScript(cleanScript);
+        if (parsedScenes.length === 0) {
+          throw new Error("No timestamp formats (e.g., [00:03] or 0:05) found. In Timestamped Conversion mode, please ensure each moment starts with a timestamp (like [00:00] or 0:05).");
+        }
+        
+        const timestampedSequence = await generateTimestampedImagePrompts(
+          parsedScenes,
+          characters,
+          style,
+          (p) => setProgress(25 + Math.floor(p * 0.65))
+        );
+        
+        if (controller.signal.aborted) throw new Error("Aborted");
+        
+        imagePrompts = timestampedSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+        estDuration = imagePrompts.length > 0 ? Math.max(...imagePrompts.map(p => p.timestamp)) : 0;
+      } else {
+        const promptSequence = await generateImagePrompts(
+          cleanScript, 
+          estDuration, 
+          characters, 
+          style, 
+          state.sceneTiming, 
+          state.customDuration,
+          (p) => setProgress(25 + Math.floor(p * 0.65))
+        );
 
-      const imagePrompts = promptSequence.map(p => ({
-        id: crypto.randomUUID(),
-        timestamp: p.timestamp,
-        prompt: p.prompt
-      }));
+        if (controller.signal.aborted) throw new Error("Aborted");
+
+        imagePrompts = promptSequence.map(p => ({
+          id: crypto.randomUUID(),
+          timestamp: p.timestamp,
+          prompt: p.prompt
+        }));
+      }
 
       setState(prev => ({ 
         ...prev, 
@@ -484,54 +558,101 @@ export default function App() {
               </div>
             </div>
 
+            {/* Mode Selector Tabs */}
+            <div className="grid grid-cols-2 bg-slate-900 border border-slate-800 p-1 rounded-lg mb-3">
+              <button
+                type="button"
+                onClick={() => setState(prev => ({ ...prev, scriptMode: 'standard' }))}
+                className={cn(
+                  "py-2 text-[9px] font-extrabold uppercase tracking-wider rounded transition-all cursor-pointer text-center",
+                  state.scriptMode !== 'timestamped' 
+                    ? "bg-red-600 text-white shadow-md font-black"
+                    : "text-slate-500 hover:text-slate-300"
+                )}
+              >
+                Standard (Auto Beats)
+              </button>
+              <button
+                type="button"
+                onClick={() => setState(prev => ({ ...prev, scriptMode: 'timestamped' }))}
+                className={cn(
+                  "py-2 text-[9px] font-extrabold uppercase tracking-wider rounded transition-all cursor-pointer text-center",
+                  state.scriptMode === 'timestamped'
+                    ? "bg-red-600 text-white shadow-md font-black"
+                    : "text-slate-500 hover:text-slate-300"
+                )}
+              >
+                Timestamped (1:1 Conversion)
+              </button>
+            </div>
+
             <textarea 
-              className="flex-1 w-full card-base bg-slate-900/50 p-4 text-sm text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-none" 
-              placeholder="Paste your narrative script here..."
+              className="flex-1 w-full card-base bg-slate-900/50 p-4 text-xs text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-none" 
+              placeholder={
+                state.scriptMode === 'timestamped'
+                  ? "Enter a timestamped script here (each timestamp produces EXACTLY one visual prompt).\n\nExample:\n[00:00] First-person POV stick mom with ponytail, blue vest starts walking\n[00:01] Suddenly, a glowing red '50% DISCOUNT' tag drops in front of her\n[00:03] She gasps in surprise, body shaking with hand-drawn wobble lines"
+                  : "Paste your narrative script here..."
+              }
               value={state.text}
               onChange={(e) => setState(prev => ({ ...prev, text: e.target.value }))}
             />
             <div className="mt-2 flex justify-between items-center text-[9px] font-bold text-slate-600 uppercase tracking-widest px-1">
               <span>{state.text.trim().split(/\s+/).filter(w => w.length > 0).length} Words</span>
+              {state.scriptMode === 'timestamped' && (
+                <span className="text-red-500 font-bold font-mono">
+                  {parseTimestampedScript(state.text).length} Parsed Timestamps
+                </span>
+              )}
               <span>{state.text.length} / 50,000 Chars</span>
             </div>
 
             {/* Controls */}
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Timer className="w-3 h-3" />
-                  Beat Duration (s)
-                </label>
-                <input 
-                  type="number" min="1" max="60"
-                  className="w-full input-base px-3 py-2 rounded-lg text-sm text-white font-mono"
-                  value={state.sceneTiming}
-                  onChange={(e) => setState(prev => ({ ...prev, sceneTiming: parseInt(e.target.value) || 1 }))}
-                />
+            {state.scriptMode === 'timestamped' ? (
+              <div className="mt-4 p-3.5 bg-red-600/5 border border-red-900/30 rounded-lg text-slate-400 leading-relaxed text-[11px] flex gap-2.5">
+                <Sparkles className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-extrabold text-red-400 uppercase tracking-wide block mb-1">Timestamped Mode Active</span>
+                  The app converts <strong className="text-slate-200">every single timestamp</strong> parsed on the left into <strong className="text-slate-200">exactly one</strong> storyboard prompt at that exact timeline moment. Bypasses automatic beat-spacing filters.
+                </div>
               </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <Timer className="w-3 h-3" />
+                    Beat Duration (s)
+                  </label>
+                  <input 
+                    type="number" min="1" max="60"
+                    className="w-full input-base px-3 py-2 rounded-lg text-sm text-white font-mono"
+                    value={state.sceneTiming}
+                    onChange={(e) => setState(prev => ({ ...prev, sceneTiming: parseInt(e.target.value) || 1 }))}
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Clock className="w-3 h-3" />
-                  Total Duration (s)
-                  {state.customDuration === undefined && state.durationEstimate > 0 && (
-                    <span className="text-[10px] text-slate-700 ml-auto">
-                      Auto: {state.durationEstimate.toFixed(1)}s
-                    </span>
-                  )}
-                </label>
-                <input 
-                  type="number" 
-                  placeholder="Auto"
-                  className="w-full input-base px-3 py-2 rounded-lg text-sm text-white font-mono placeholder:text-slate-700"
-                  value={state.customDuration || ''}
-                  onChange={(e) => {
-                    const val = e.target.value === '' ? undefined : parseFloat(e.target.value);
-                    setState(prev => ({ ...prev, customDuration: val }));
-                  }}
-                />
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <Clock className="w-3 h-3" />
+                    Total Duration (s)
+                    {state.customDuration === undefined && state.durationEstimate > 0 && (
+                      <span className="text-[10px] text-slate-700 ml-auto">
+                        Auto: {state.durationEstimate.toFixed(1)}s
+                      </span>
+                    )}
+                  </label>
+                  <input 
+                    type="number" 
+                    placeholder="Auto"
+                    className="w-full input-base px-3 py-2 rounded-lg text-sm text-white font-mono placeholder:text-slate-700"
+                    value={state.customDuration || ''}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                      setState(prev => ({ ...prev, customDuration: val }));
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
@@ -546,6 +667,7 @@ export default function App() {
                   value={state.imageStyle}
                   onChange={(e) => setState(prev => ({ ...prev, imageStyle: e.target.value as ImageStyle }))}
                 >
+                  <option value={ImageStyle.QALB_NOOR}>🔒 QALB NOOR (LOCKED)</option>
                   <option value={ImageStyle.NOIR_90S}>90s Mystery Noir</option>
                   <option value={ImageStyle.STICKMAN}>Stickmen Animation Style</option>
                   <option value={ImageStyle.CINEMATIC}>Modern Cinematic</option>
