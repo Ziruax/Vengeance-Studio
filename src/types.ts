@@ -38,6 +38,11 @@ export interface CharacterReference {
   appearance: string;
 }
 
+export interface EnvironmentReference {
+  name: string;
+  visualDetails: string;
+}
+
 export interface ProjectState {
   text: string;
   language: string;
@@ -49,6 +54,7 @@ export interface ProjectState {
   sceneTiming: number;
   cleanScript?: string;
   characters?: CharacterReference[];
+  environments?: EnvironmentReference[];
   stylePrompt?: string;
   imagePrompts: ImagePrompt[];
   hasGeneratedPrompts: boolean;

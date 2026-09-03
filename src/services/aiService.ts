@@ -102,22 +102,26 @@ function safeParseJsonArray(text: string): any[] {
 function createFallbackPrompt(
   text: string,
   style: string | undefined,
-  previousPrompt?: string
+  previousPrompt?: string,
+  characterName?: string,
+  environmentDesc?: string
 ): string {
   const isQalbNoor = style === 'qalb-noor';
   const isStickman = style === 'stickman';
   const continuityClause = previousPrompt ? " Continuing immediately from the preceding beat's exact position, posture, and setting:" : "";
+  const charClause = characterName ? ` Character ${characterName.toUpperCase()} in frame.` : '';
+  const envClause = environmentDesc ? ` [SETTING: ${environmentDesc}]` : '';
 
   if (isQalbNoor) {
-    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework.${continuityClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}. In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
+    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework.${continuityClause}${envClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}.${charClause} In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
   }
 
   if (isStickman) {
-    return `High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot.${continuityClause} Clean solid black outlines with vibrant color-blocked accessories. Subject and action: ${text}. The action takes place in a detailed 2D illustrated animated background environment reflecting the scene setting, with clear floor lines, spatial depth, and contextual props rendered in matching 2D line art with clean color fills. Dynamic animation motion lines, expressive framing, 9:16 portrait format.`;
+    return `High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot.${continuityClause}${envClause} Clean solid black outlines with vibrant color-blocked accessories. Subject and action: ${text}.${charClause} The action takes place in a detailed 2D illustrated animated background environment reflecting the scene setting, with clear floor lines, spatial depth, and contextual props rendered in matching 2D line art with clean color fills. Dynamic animation motion lines, expressive framing, 9:16 portrait format.`;
   }
 
   const baseStyle = STYLE_DEFINITIONS[style || ''] || style || 'Cinematic film still, 35mm photograph, dramatic lighting, atmospheric depth, 8k resolution';
-  return `${baseStyle}. Cinematic shot.${continuityClause} Action: ${text}. Rich, fully developed environment and background with authentic spatial depth, contextual props, architectural details, atmospheric lighting with natural shadows, high contrast, production-ready cinematic composition, no text.`;
+  return `${baseStyle}. Cinematic shot.${continuityClause}${envClause} Action: ${text}.${charClause} Rich, fully developed environment and background with authentic spatial depth, contextual props, architectural details, atmospheric lighting with natural shadows, high contrast, production-ready cinematic composition, no text.`;
 }
 
 export async function detectLanguage(text: string): Promise<string> {
@@ -197,16 +201,30 @@ export async function generateImagePrompts(
   style?: string, 
   sceneTiming: number = 5, 
   forcedDuration?: number,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  environments?: { name: string, visualDetails: string }[]
 ) {
   const durationToUse = forcedDuration || totalDuration;
   const numImages = Math.max(1, Math.ceil(durationToUse / sceneTiming));
   const allTimestamps = Array.from({ length: numImages }, (_, i) => i * sceneTiming);
   
-  // Format character descriptions for the prompt without white-background constraints
+  // Format character descriptions with uppercase canonical naming anchors
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `CHARACTER "${c.name}": ${c.appearance} (Consistently depict these character traits, colors, wardrobe, and features whenever this character appears in a scene).`).join('\n')
-    : '';
+    ? characters.map(c => `• CANONICAL CHARACTER "${c.name.toUpperCase()}": ${c.appearance}`).join('\n')
+    : 'No individual characters detected; render narrative subjects with grounded realism.';
+
+  const characterNamesList = characters && characters.length > 0
+    ? characters.map(c => `"${c.name.toUpperCase()}"`).join(', ')
+    : 'None';
+
+  // Format master environments to lock backgrounds across consecutive beats
+  const environmentContext = environments && environments.length > 0
+    ? environments.map(e => `• MASTER ENVIRONMENT "${e.name.toUpperCase()}": ${e.visualDetails}`).join('\n')
+    : 'Derive a consistent, richly detailed narrative setting appropriate to the story.';
+
+  const environmentNamesList = environments && environments.length > 0
+    ? environments.map(e => `"${e.name.toUpperCase()}"`).join(', ')
+    : 'None';
 
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
@@ -221,7 +239,6 @@ export async function generateImagePrompts(
     
     // Provide continuity context from the last few frames to the new batch
     const lastResult = results[results.length - 1];
-    const previousContext = results.slice(-3).map(r => `[Beat at ${r.timestamp}s]: "${r.prompt}"`).join('\n\n');
 
     // Pacing between batches to respect 15 RPM limit (1 req / 4s)
     if (!isFirstBatch) {
@@ -237,25 +254,35 @@ export async function generateImagePrompts(
           TASK: Create EXACTLY ${currentBatch.length} strictly synchronized, sequentially chained, production-ready image generation prompts for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
           Every prompt must be a self-contained, complete visual description (100-160 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
 
-          CRITICAL SEQUENTIAL SYNCHRONIZATION RULE (HIGHEST PRIORITY):
+          CRITICAL RULE 1 — STRICT CANONICAL CHARACTER NAMING (NO GENERIC TERMS, NO NAME SWAPPING):
+          - OFFICIAL CHARACTER ROSTER: [ ${characterNamesList} ]
+          ${characterContext}
+          - MANDATORY NAME CALLING: Whenever ANY character appears in a scene, you MUST call them explicitly by their EXACT CANONICAL NAME from the roster in ALL CAPS (e.g., ${characters?.[0]?.name ? `"${characters[0].name.toUpperCase()}"` : '"SARAH"'}).
+          - FORBIDDEN GENERIC LABELS: You are STRICTLY FORBIDDEN from referring to a roster character as "a man", "the woman", "a person", "the boy", "a stranger", "the protagonist", or "someone".
+          - ZERO NAME HALLUCINATION: NEVER invent random or new character names not in the roster.
+          - FIRST-PERSON MAPPING: If the script uses "I", "me", "my", you MUST identify and depict the designated protagonist character from the roster.
+          - ACCURATE PRESENCE & RELEVANCE: ONLY depict characters who are genuinely present in that moment. Do NOT swap character roles or attribute one character's action to another.
+          - PERPETUAL WARDROBE LOCK: Every time a character appears, explicitly mention their signature wardrobe items and colors from their roster profile (e.g. "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature navy ribbed sweater and dark jeans..."). Characters must not arbitrarily change outfits between beats in the same scene.
+
+          CRITICAL RULE 2 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
+          - OFFICIAL ENVIRONMENTS ROSTER: [ ${environmentNamesList} ]
+          ${environmentContext}
+          - BACKGROUND SYNCHRONIZATION PRINCIPLE: In AI image generation, keeping the background identical across multiple frames requires repeating the exact same environmental descriptor tokens.
+          - IDENTICAL SETTING REPETITION: For every beat taking place in a specific location (e.g. SARAH'S KITCHEN), you MUST REPEAT THE IDENTICAL ROOM ARCHITECTURE, WALL MATERIALS/COLORS, FURNITURE PLACEMENT, WINDOW POSITIONS, AND LIGHTING DIRECTION from the Master Environment profile.
+          - DO NOT randomly alter room colors, move doors/windows, or change kitchen cabinetry between adjacent frames in the same scene.
+          - MOTIVATED TRANSITIONS: When and only when the narrative explicitly cuts to a different setting (e.g. moving from the kitchen to a rainy street), begin the prompt with: "[SCENE CUT TO: <ENVIRONMENT_NAME>]" and adopt that environment's master specification.
+
+          CRITICAL RULE 3 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
           - ALL PROMPTS MUST FORM A SEAMLESS, CONTINUOUS VISUAL TIMELINE:
-            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends and start directly from that state.
+            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends in physical posture, hand position, and action momentum.
             * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
           - PHYSICAL ACTION & MOMENTUM CONTINUITY:
             * If beat N depicts a subject beginning an action (e.g. reaching a hand toward a wooden drawer, standing up from a sofa, turning their head in surprise), beat N+1 MUST depict the exact immediate continuation of that physical movement (e.g. pulling the drawer open, now on their feet taking a step forward, locking eyes with the visitor).
             * Characters NEVER reset to generic default poses or switch sides of the room between adjacent beats.
-          - 100% WARDROBE, APPEARANCE & PROP CONSISTENCY:
-            * Retain identical clothing colors, fabrics, accessories, hairstyle, physical traits, and items held across all beats in the same scene. If a character holds a prop in beat N, they are still holding or actively interacting with that exact prop in beat N+1.
-          - ENVIRONMENT & LIGHTING PERSISTENCE:
-            * Keep the exact same room, wall textures, furniture placement, window positions, background props, and atmospheric lighting (source, direction, color temperature) across consecutive frames in the scene.
-          - MOTIVATED TRANSITIONS:
-            * If and only if the story explicitly moves to a completely new setting (e.g. cutting from an interior kitchen to an exterior rain-soaked street), specify: "Scene transition cut to [new environment]...", while preserving character wardrobe, carried items, and continuous narrative logic.
-          
-          ${characterContext ? `CHARACTER REFERENCE PROFILES (MANDATORY VISUAL CONSISTENCY):
-${characterContext}
+          - PROPS & CARRIED OBJECTS:
+            * Items held or interacted with in beat N must remain held or interacted with in beat N+1 unless explicitly put down.
 
-STRICT EXPLICIT CHARACTER NAME RULE: Refer to characters using their defined names (e.g., "${characters?.[0]?.name || 'CHARACTER'}"). Preserve their visual identity, clothing, and distinctive features accurately in every scene.` : ''}
-          ${STYLE_DEFINITIONS[style || ''] ? `ARTISTIC STYLE (PERPETUAL): ${STYLE_DEFINITIONS[style!]}` : style ? `ARTISTIC STYLE: ${style}` : ''}
+          ${STYLE_DEFINITIONS[style || ''] ? `MASTER ARTISTIC STYLE (PERPETUAL): ${STYLE_DEFINITIONS[style!]}` : style ? `MASTER ARTISTIC STYLE: ${style}` : ''}
           
           ${!isFirstBatch && lastResult ? `MANDATORY BATCH-TO-BATCH SYNCHRONIZATION:
 The preceding batch ended at [${lastResult.timestamp}s] with this exact visual prompt:
@@ -263,18 +290,13 @@ The preceding batch ended at [${lastResult.timestamp}s] with this exact visual p
 
 THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK UP DIRECTLY FROM THIS EXACT VISUAL MOMENT AND SETTING, continuing the subject's ongoing action and maintaining the exact same room, lighting, wardrobe, and props!` : ''}
 
-          MANDATORY PRODUCTION-READY PROMPT REQUIREMENTS:
-          1. MANDATORY RELEVANT BACKGROUND & ENVIRONMENT:
-             - Every single prompt MUST include a rich, detailed, contextual background setting directly derived from the narrative script (e.g., kitchen with cabinets and dirty dishes; dark rain-soaked street with flickering streetlamps; modern courtroom with wooden benches; cozy living room with couch and family photos; high-school hallway with lockers).
-             - NEVER generate an empty white void, blank backdrop, or missing background. Describe room architecture, wall textures, flooring, furniture, windows, weather, and environmental background objects with spatial depth (foreground, midground, and background layers).
-          2. PRIMARY SUBJECT & DYNAMIC ACTION:
-             - Clearly describe the subject's exact pose, dynamic action, facial expression/emotion, interaction with objects, and clothing details.
-          3. LIGHTING & ATMOSPHERE:
-             - Specify the lighting source and mood (e.g., warm golden sunlight through window, moody dim lamp, dramatic rim lighting, cool fluorescent hum, neon reflections on wet surfaces), volumetric dust motes, rain, or mist.
-          4. CAMERA & COMPOSITION:
-             - Specify shot type (e.g., cinematic wide establishing shot, medium shot, dramatic close-up, first-person POV, over-the-shoulder), camera angle (eye-level, low angle, Dutch tilt), and depth of field.
-          5. ARTISTIC MEDIUM & STYLE DETAILS:
-             ${isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
+          MANDATORY PRODUCTION-READY PROMPT FORMAT:
+          Each prompt should naturally integrate:
+          1. Setting Anchor: The exact master environment name and its fixed architectural/lighting details.
+          2. Character Presence & Wardrobe: Exact canonical names in ALL CAPS with signature clothing colors and items.
+          3. Continuing Action & Emotion: Exact posture and physical progression from the previous beat.
+          4. Camera Framing & Lighting: Shot angle (wide, medium, close-up), lens, and lighting mood.
+          ${isQalbNoor ? `5. Qalb Noor Specifics: Minimalist sacred geometry, faceless silhouette in hooded thobe, glowing heart light in chest, midnight blue / warm sand wash with 10% opacity 8-pointed stars, tiny gold crescent in bottom center.` : isStickman ? `5. Stickman Specifics: High-end 2D hand-drawn stickman animation, bold ink outlines, vibrant color-blocked accessories, detailed 2D illustrated background environment with perspective floor lines and room props, dynamic wobble lines, 9:16 portrait format.` : `5. Cinematic Specifics: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
           - NO TEXT: Strictly NO letters or numbers in the visuals.
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
@@ -304,11 +326,13 @@ THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK U
       results.push(...batchResults);
     } catch (error) {
       console.warn(`Batch starting at ${currentBatch[0]}s failed after retries. Using fallback prompts.`, error);
+      const fallbackChar = characters?.[0]?.name;
+      const fallbackEnv = environments?.[0]?.name;
       for (const ts of currentBatch) {
         const prevPrompt = results[results.length - 1]?.prompt;
         results.push({
           timestamp: ts,
-          prompt: createFallbackPrompt(`Narrative beat at ${ts}s advancing action from previous moment`, style, prevPrompt)
+          prompt: createFallbackPrompt(`Narrative beat at ${ts}s advancing action from previous moment`, style, prevPrompt, fallbackChar, fallbackEnv)
         });
       }
     }
@@ -325,12 +349,26 @@ export async function generateTimestampedImagePrompts(
   scenes: { timestampStr: string; seconds: number; text: string }[],
   characters: { name: string, appearance: string }[] | undefined,
   style?: string,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  environments?: { name: string, visualDetails: string }[]
 ) {
-  // Format character descriptions for the prompt without white-background constraints
+  // Format character descriptions with uppercase canonical naming anchors
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `CHARACTER "${c.name}": ${c.appearance} (Consistently depict these character traits, colors, wardrobe, and features whenever this character appears in a scene).`).join('\n')
-    : '';
+    ? characters.map(c => `• CANONICAL CHARACTER "${c.name.toUpperCase()}": ${c.appearance}`).join('\n')
+    : 'No individual characters detected; render narrative subjects with grounded realism.';
+
+  const characterNamesList = characters && characters.length > 0
+    ? characters.map(c => `"${c.name.toUpperCase()}"`).join(', ')
+    : 'None';
+
+  // Format master environments to lock backgrounds across consecutive beats
+  const environmentContext = environments && environments.length > 0
+    ? environments.map(e => `• MASTER ENVIRONMENT "${e.name.toUpperCase()}": ${e.visualDetails}`).join('\n')
+    : 'Derive a consistent, richly detailed narrative setting appropriate to the story.';
+
+  const environmentNamesList = environments && environments.length > 0
+    ? environments.map(e => `"${e.name.toUpperCase()}"`).join(', ')
+    : 'None';
 
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
@@ -345,7 +383,6 @@ export async function generateTimestampedImagePrompts(
     
     // Provide continuity context from the last few frames to the new batch
     const lastResult = results[results.length - 1];
-    const previousContext = results.slice(-3).map(r => `[Beat at ${r.timestamp}s]: "${r.prompt}"`).join('\n\n');
 
     // Format the current batch as a list of scenes to describe
     const scenesToDescribe = currentBatch.map((s, idx) => `Timestamp: ${s.timestampStr} (${s.seconds}s) [Beat #${i + idx + 1}]\nNarrative Action/Dialogue: "${s.text}"`).join('\n\n');
@@ -364,27 +401,37 @@ export async function generateTimestampedImagePrompts(
           TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt (100-160 words). Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
           Every prompt must be self-contained and immediately ready to be pasted into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
           
-          CRITICAL SEQUENTIAL SYNCHRONIZATION RULE (HIGHEST PRIORITY):
+          CRITICAL RULE 1 — STRICT CANONICAL CHARACTER NAMING (NO GENERIC TERMS, NO NAME SWAPPING):
+          - OFFICIAL CHARACTER ROSTER: [ ${characterNamesList} ]
+          ${characterContext}
+          - MANDATORY NAME CALLING: Whenever ANY character appears in a scene, you MUST call them explicitly by their EXACT CANONICAL NAME from the roster in ALL CAPS (e.g., ${characters?.[0]?.name ? `"${characters[0].name.toUpperCase()}"` : '"SARAH"'}).
+          - FORBIDDEN GENERIC LABELS: You are STRICTLY FORBIDDEN from referring to a roster character as "a man", "the woman", "a person", "the boy", "a stranger", "the protagonist", or "someone".
+          - ZERO NAME HALLUCINATION: NEVER invent random or new character names not in the roster.
+          - FIRST-PERSON MAPPING: If the script uses "I", "me", "my", you MUST identify and depict the designated protagonist character from the roster.
+          - ACCURATE PRESENCE & RELEVANCE: ONLY depict characters who are genuinely present in that moment. Do NOT swap character roles or attribute one character's action to another.
+          - PERPETUAL WARDROBE LOCK: Every time a character appears, explicitly mention their signature wardrobe items and colors from their roster profile (e.g. "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature navy ribbed sweater and dark jeans..."). Characters must not arbitrarily change outfits between beats in the same scene.
+
+          CRITICAL RULE 2 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
+          - OFFICIAL ENVIRONMENTS ROSTER: [ ${environmentNamesList} ]
+          ${environmentContext}
+          - BACKGROUND SYNCHRONIZATION PRINCIPLE: In AI image generation, keeping the background identical across multiple frames requires repeating the exact same environmental descriptor tokens.
+          - IDENTICAL SETTING REPETITION: For every beat taking place in a specific location (e.g. SARAH'S KITCHEN), you MUST REPEAT THE IDENTICAL ROOM ARCHITECTURE, WALL MATERIALS/COLORS, FURNITURE PLACEMENT, WINDOW POSITIONS, AND LIGHTING DIRECTION from the Master Environment profile.
+          - DO NOT randomly alter room colors, move doors/windows, or change kitchen cabinetry between adjacent frames in the same scene.
+          - MOTIVATED TRANSITIONS: When and only when the narrative explicitly cuts to a different setting (e.g. moving from the kitchen to a rainy street), begin the prompt with: "[SCENE CUT TO: <ENVIRONMENT_NAME>]" and adopt that environment's master specification.
+
+          CRITICAL RULE 3 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
           - ALL PROMPTS MUST FORM A SEAMLESS, SYNCHRONIZED VISUAL TIMELINE:
-            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends and start directly from that state.
+            * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends in physical posture, hand position, and action momentum.
             * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
           - PHYSICAL ACTION & MOMENTUM CONTINUITY:
             * Trace the ongoing physical movement and momentum from beat to beat. If Beat 1 describes a subject walking toward a desk, Beat 2 must show them arriving at the desk and placing their hands or objects on it in the same space.
             * Never reset subjects to disconnected static poses or flip sides of the room between consecutive timestamps.
-          - 100% UNBROKEN CHARACTER & WARDROBE CONSISTENCY:
-            * Characters must maintain identical facial features, body proportions, clothing items, fabrics, colors, and carried props across every scene beat.
-          - PERSISTENT SETTING & LIGHTING:
-            * The environment (walls, furniture layout, props, window positions, weather, and light direction) must remain completely stable and physically consistent from beat to beat.
-          - MOTIVATED CUTS ONLY:
-            * When the script introduces an explicit location or time jump, denote: "Scene transition cut to [new location]...", carrying over all persistent character clothing and props.
+          - PROPS & CARRIED OBJECTS:
+            * Items held or interacted with in beat N must remain held or interacted with in beat N+1 unless explicitly put down.
 
           TIMESTAMPS TO CONVERT:
           ${scenesToDescribe}
           
-          ${characterContext ? `CHARACTER REFERENCE PROFILES (VISUAL CONTINUITY):
-${characterContext}
-
-STRICT CHARACTER NAME RULE: Refer to characters using their defined names (e.g., "${characters?.[0]?.name || 'CHARACTER'}"). Preserve their visual identity, clothing, and distinctive features accurately in every scene.` : ''}
           ${STYLE_DEFINITIONS[style || ''] ? `MASTER ARTISTIC STYLE: ${STYLE_DEFINITIONS[style!]}` : style ? `MASTER ARTISTIC STYLE: ${style}` : ''}
           
           ${!isFirstBatch && lastResult ? `MANDATORY BATCH-TO-BATCH SYNCHRONIZATION:
@@ -434,11 +481,13 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
       results.push(...batchResults);
     } catch (error) {
       console.warn(`Timestamp batch starting at index ${i} failed after retries. Generating high-quality fallback prompts.`, error);
+      const fallbackChar = characters?.[0]?.name;
+      const fallbackEnv = environments?.[0]?.name;
       for (const scene of currentBatch) {
         const prevPrompt = results[results.length - 1]?.prompt;
         results.push({
           timestamp: scene.seconds,
-          prompt: createFallbackPrompt(scene.text, style, prevPrompt)
+          prompt: createFallbackPrompt(scene.text, style, prevPrompt, fallbackChar, fallbackEnv)
         });
       }
     }
@@ -451,28 +500,45 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
   return results;
 }
 
-export async function generateCharacterAndStyle(script: string, baseStyle: string) {
+export async function generateCharacterAndStyle(script: string, baseStyle: string): Promise<{
+  characters: { name: string; appearance: string }[];
+  environments: { name: string; visualDetails: string }[];
+  style: string;
+}> {
   const isStickman = baseStyle === 'stickman';
   const isQalbNoor = baseStyle === 'qalb-noor';
 
   const response = await callWithRetry(async () => {
     return await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: `You are the Lead Concept Artist and ${isQalbNoor ? 'Sacred Geometry Spiritual Designer' : isStickman ? '2D Animator' : 'Cinematographer'}.
-      Analyze this script to identify its characters, actions, and beats: "${script.substring(0, 100000)}". 
-      Using the base style "${STYLE_DEFINITIONS[baseStyle] || baseStyle}", establish a "Production Bible" (Master Identity).
+      contents: `You are the Lead Concept Artist, Visual Director, and Production Bible Architect.
+      Analyze this narrative script thoroughly: "${script.substring(0, 100000)}". 
+      Using the base style "${STYLE_DEFINITIONS[baseStyle] || baseStyle}", establish a strict "Production Bible" (Master Visual Specification).
 
-      TASK 1: CHARACTER REFERENCE PROFILES
-      Identify EVERY character mentioned in the narrative. For each character, create a separate profile.
-      STRICT PROHIBITION (CRITICAL): You are FORBIDDEN from using names or likenesses of real celebrities.
-      - FOCUS PURELY ON CHARACTER TRAITS & WARDROBE: Describe only the character's clothing, physical build, colors, distinctive accessories, hair/silhouette traits, and style.
-      - DO NOT specify white voids or empty studio backgrounds in their profile. Characters will be situated inside rich narrative scene environments.
-      - EXACT AND CONCISE NAMING: Assign an exact, unique name to each character, and use it consistently.
-      - ${isQalbNoor ? `QALB NOOR SPECIFICATION: Each profile is an elegant faceless human silhouette in a flowing hooded thobe, rendered in soft light gradients with thin gold linework. Absolute facelessness (no eyes, no mouth). Emotion is shown only by posture and the central glowing radiant heart orb in the chest.` : isStickman ? `STICKMAN SPECIFICATION: Since this is drawn in a high-end 2D stickman animation style, describe them as expressive 2D stick figures. Give each character a distinct, vibrant, solid-colored outline, solid color-coded head circle, or highly visible solid-colored accessory (e.g., "A hand-drawn black-line stick mom with ponytail, blue vest, thin arms and small hands with a ring dot" or "A hand-drawn black stick figure with a solid bright red head-circle and a bold yellow tie") to differentiate them clearly. Do NOT describe complex photorealistic human faces or real photorealistic clothes.` : `PHYSICALITY & WARDROBE: Specify age, features, and precise clothing fabrics and colors. Describe facial features like "weathered skin," "heavy brow," or "a sharp, calculating gaze."`}
+      TASK 1: CANONICAL CHARACTER REFERENCE ROSTER
+      Identify EVERY character who appears, acts, or speaks in the narrative.
+      - CANONICAL NAMING (MANDATORY):
+        * Assign a unique, permanent, authoritative name in ALL-CAPS to each character (e.g. "SARAH", "DETECTIVE_MILLER", "MAMA_BEAR").
+        * For first-person narratives ("I woke up...", "I walked outside...", "my mother told me..."), name the narrator explicitly (e.g. "PROTAGONIST_LEO" or their story name) and provide their character profile.
+        * If a character is unnamed in the text (e.g. "an old beggar", "a young boy"), give them a distinct, fixed uppercase name (e.g. "OLD_BEGGAR", "BOY_TIM") so prompts can call them consistently.
+        * For Stickman style: Name them clearly by role or accessory (e.g. "STICK_MOM", "STICK_BOY", "STICK_BOSS").
+        * For Qalb Noor style: Use spiritual archetypes (e.g. "THE_SEEKER", "THE_GUIDE").
+      - PHYSICAL IDENTITY & PERPETUAL WARDROBE LOCK:
+        * Detail their exact age, physical build, distinctive facial/silhouette features, and EXACT clothing items, fabrics, and colors (e.g., "Navy ribbed wool turtleneck sweater, faded dark-wash denim jeans, brown leather Chelsea boots, tortoiseshell glasses, silver wedding band").
+        * This wardrobe will remain locked and repeated across all scenes to ensure 100% visual consistency.
+        * ${isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
+      - STRICT PROHIBITION: FORBIDDEN from using names or likenesses of real celebrities.
 
-      TASK 2: ${isQalbNoor ? 'SACRED GEOMETRY VISUAL BLUEPRINT' : isStickman ? '2D ANIMATED ENVIRONMENT & VISUAL BLUEPRINT' : 'ATMOSPHERIC CINEMATOGRAPHY BLUEPRINT'}
-      Create a technical layout specification tailored to the narrative's soul. Include:
-      - ${isQalbNoor ? `SACRED GEOMETRY SPECS: Specify palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Specify the visual layout of 2D illustrated background environments (e.g. rooms with floor perspective lines, walls, counters, windows, furniture), vibrant color fills, ink line thickness, and dynamic animation motion lines (shock halos, wobble vibration lines, speed lines).` : `TECHNICAL LIGHTING & CAMERA SPECS: Specify lens type, lighting angles/chiaroscuro, atmospheric effects like mist/smoke, and realistic textures (metal, wood, rust, rain) that inhabit the scene environment.`}
+      TASK 2: MASTER SCENE ENVIRONMENTS (BACKGROUND SYNCHRONIZATION BLUEPRINT)
+      Identify EVERY distinct location or setting where action occurs in the narrative (e.g., "SARAH_KITCHEN", "RAINY_DOWNTOWN_AVENUE", "POLICE_INTERROGATION_ROOM", "COZY_BEDROOM").
+      For each location, create an exhaustive, authoritative visual blueprint with fixed architecture, materials, and permanent props:
+      - Name: Clean uppercase identifier (e.g., "SARAH_KITCHEN", "RAINY_AVENUE").
+      - Visual Details: Exhaustive description of room layout, walls (materials, colors, wallpapers), flooring, ceiling, permanent furniture pieces (tables, counters, chairs), window positions, permanent props, and lighting source/angle (e.g. "Warm suburban kitchen with pale sage-green shaker cabinets, white subway tile backsplash, dark walnut butcher-block counter, stainless steel sink under left-side double-hung window with warm morning sunlight casting window-frame shadows onto black-and-white checkered linoleum floor").
+      CRITICAL PURPOSE: In AI image generation (Midjourney, Flux, Stable Diffusion), generating the same background requires identical prompt tokens. These exact visual details will be reused across consecutive prompts so the environment remains 100% synchronized with zero room drift!
+
+      TASK 3: MASTER ARTISTIC & CINEMATOGRAPHY BLUEPRINT
+      Create a technical layout and styling specification tailored to the narrative's soul:
+      - ${isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
 
       Output as JSON object.`,
       config: {
@@ -491,13 +557,29 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
                 required: ["name", "appearance"]
               }
             },
+            environments: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING },
+                  visualDetails: { type: Type.STRING }
+                },
+                required: ["name", "visualDetails"]
+              }
+            },
             style: { type: Type.STRING }
           },
-          required: ["characters", "style"]
+          required: ["characters", "environments", "style"]
         }
       }
     });
   }, 2, 1000);
 
-  return JSON.parse(cleanJson(response.text)) as { characters: { name: string, appearance: string }[], style: string };
+  const parsed = JSON.parse(cleanJson(response.text));
+  return {
+    characters: parsed.characters || [],
+    environments: parsed.environments || [],
+    style: parsed.style || ''
+  };
 }

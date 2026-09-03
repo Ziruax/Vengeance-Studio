@@ -182,7 +182,7 @@ export default function App() {
 
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
-      const { characters, style } = await generateCharacterAndStyle(state.cleanScript, styleToUse);
+      const { characters, environments, style } = await generateCharacterAndStyle(state.cleanScript, styleToUse);
       setProgress(40);
 
       let imagePrompts;
@@ -196,7 +196,8 @@ export default function App() {
           parsedScenes,
           characters,
           style,
-          (p) => setProgress(40 + Math.floor(p * 0.59))
+          (p) => setProgress(40 + Math.floor(p * 0.59)),
+          environments
         );
         imagePrompts = timestampedSequence.map(p => ({
           id: crypto.randomUUID(),
@@ -212,7 +213,8 @@ export default function App() {
           style, 
           state.sceneTiming, 
           state.customDuration,
-          (p) => setProgress(40 + Math.floor(p * 0.59))
+          (p) => setProgress(40 + Math.floor(p * 0.59)),
+          environments
         );
         
         imagePrompts = promptSequence.map(p => ({
@@ -225,6 +227,7 @@ export default function App() {
       setState(prev => ({ 
         ...prev, 
         characters,
+        environments,
         stylePrompt: style,
         imagePrompts,
         hasGeneratedPrompts: true,
@@ -270,7 +273,7 @@ export default function App() {
       ]);
 
       if (controller.signal.aborted) throw new Error("Aborted");
-      const { characters, style } = charAndStyle;
+      const { characters, environments, style } = charAndStyle;
       setProgress(40);
 
       setCurrentStep('generating-prompts');
@@ -286,7 +289,8 @@ export default function App() {
           parsedScenes,
           characters,
           style,
-          (p) => setProgress(40 + Math.floor(p * 0.59))
+          (p) => setProgress(40 + Math.floor(p * 0.59)),
+          environments
         );
         if (controller.signal.aborted) throw new Error("Aborted");
         imagePrompts = timestampedSequence.map(p => ({
@@ -303,7 +307,8 @@ export default function App() {
           style, 
           state.sceneTiming, 
           state.customDuration,
-          (p) => setProgress(40 + Math.floor(p * 0.59))
+          (p) => setProgress(40 + Math.floor(p * 0.59)),
+          environments
         );
         if (controller.signal.aborted) throw new Error("Aborted");
         imagePrompts = promptSequence.map(p => ({
@@ -317,6 +322,7 @@ export default function App() {
         ...prev, 
         cleanScript,
         characters,
+        environments,
         stylePrompt: style,
         imagePrompts,
         hasGeneratedPrompts: true,
@@ -351,6 +357,7 @@ export default function App() {
       hasGeneratedPrompts: false,
       imagePrompts: [],
       characters: undefined,
+      environments: undefined,
       stylePrompt: undefined
     }));
     
@@ -372,7 +379,7 @@ export default function App() {
       ]);
 
       if (controller.signal.aborted) throw new Error("Aborted");
-      const { characters, style } = charAndStyle;
+      const { characters, environments, style } = charAndStyle;
       
       setProgress(25);
       setCurrentStep('generating-prompts'); 
@@ -390,7 +397,8 @@ export default function App() {
           parsedScenes,
           characters,
           style,
-          (p) => setProgress(25 + Math.floor(p * 0.65))
+          (p) => setProgress(25 + Math.floor(p * 0.65)),
+          environments
         );
         
         if (controller.signal.aborted) throw new Error("Aborted");
@@ -409,7 +417,8 @@ export default function App() {
           style, 
           state.sceneTiming, 
           state.customDuration,
-          (p) => setProgress(25 + Math.floor(p * 0.65))
+          (p) => setProgress(25 + Math.floor(p * 0.65)),
+          environments
         );
 
         if (controller.signal.aborted) throw new Error("Aborted");
@@ -426,6 +435,7 @@ export default function App() {
         cleanScript,
         durationEstimate: estDuration,
         characters,
+        environments,
         stylePrompt: style,
         imagePrompts,
         hasGeneratedPrompts: true,
@@ -461,18 +471,28 @@ export default function App() {
   const downloadPrompts = () => {
     if (!state.imagePrompts.length) return;
     
-    let content = "CHARACTER REFERENCES:\n";
+    let content = "=== PRODUCTION BIBLE: CANONICAL CHARACTER ROSTER ===\n";
     if (state.characters && state.characters.length > 0) {
       state.characters.forEach(c => {
-        content += `${c.name.toUpperCase()}: ${c.appearance}\n`;
+        content += `[CHARACTER: ${c.name.toUpperCase()}]: ${c.appearance}\n`;
       });
     } else {
       content += "N/A\n";
     }
-    content += "\nVISUAL STYLE SPECIFICATION:\n";
+
+    content += "\n=== PRODUCTION BIBLE: MASTER SCENE ENVIRONMENTS ===\n";
+    if (state.environments && state.environments.length > 0) {
+      state.environments.forEach(e => {
+        content += `[SETTING: ${e.name.toUpperCase()}]: ${e.visualDetails}\n`;
+      });
+    } else {
+      content += "N/A\n";
+    }
+
+    content += "\n=== MASTER ARTISTIC STYLE SPECIFICATION ===\n";
     content += `${state.stylePrompt || 'N/A'}\n\n`;
-    content += "--- SCENE-BY-SCENE PROMPTS ---\n\n";
-    content += state.imagePrompts.map(p => `[${p.timestamp}s] ${p.prompt}`).join('\n\n');
+    content += "=== SYNCHRONIZED SCENE-BY-SCENE PROMPTS ===\n\n";
+    content += state.imagePrompts.map((p, idx) => `[Beat ${idx + 1} | ${p.timestamp}s]\n${p.prompt}`).join('\n\n');
     
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -774,15 +794,56 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Character References */}
-                  {state.characters && state.characters.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {state.characters.map((char, i) => (
-                        <div key={i} className="card-base p-4 border-l-2 border-l-red-600/50">
-                          <h4 className="text-[10px] font-bold text-white uppercase tracking-wider mb-1">{char.name}</h4>
-                          <p className="text-[10px] text-slate-500 italic leading-relaxed">{char.appearance}</p>
+                  {/* Production Bible: Character References & Master Environments */}
+                  {((state.characters && state.characters.length > 0) || (state.environments && state.environments.length > 0)) && (
+                    <div className="space-y-4">
+                      {state.characters && state.characters.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-2 mb-2.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                              Canonical Character Roster ({state.characters.length})
+                            </h4>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {state.characters.map((char, i) => (
+                              <div key={i} className="card-base p-3.5 border-l-2 border-l-red-600/70 bg-slate-900/60">
+                                <div className="flex items-center justify-between mb-1.5">
+                                  <h5 className="text-[11px] font-bold text-white font-mono tracking-wider">{char.name}</h5>
+                                  <span className="text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-950/70 text-red-400 border border-red-900/40 font-semibold">
+                                    Locked Character
+                                  </span>
+                                </div>
+                                <p className="text-[10px] text-slate-400 italic leading-relaxed">{char.appearance}</p>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      ))}
+                      )}
+
+                      {state.environments && state.environments.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-2 mb-2.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                              Master Scene Environments ({state.environments.length})
+                            </h4>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {state.environments.map((env, i) => (
+                              <div key={i} className="card-base p-3.5 border-l-2 border-l-cyan-500/70 bg-slate-900/60">
+                                <div className="flex items-center justify-between mb-1.5">
+                                  <h5 className="text-[11px] font-bold text-cyan-300 font-mono tracking-wider">{env.name}</h5>
+                                  <span className="text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-950/70 text-cyan-400 border border-cyan-900/40 font-semibold">
+                                    Locked Setting
+                                  </span>
+                                </div>
+                                <p className="text-[10px] text-slate-400 italic leading-relaxed">{env.visualDetails}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -840,7 +901,7 @@ export default function App() {
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-widest font-bold">No Storyboard Yet</p>
                     <p className="text-[9px] text-slate-500 uppercase font-bold max-w-xs">
-                       Paster a script and click generate to start
+                       Paste a script and click generate to start
                     </p>
                   </div>
                 </div>
