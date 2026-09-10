@@ -35,7 +35,12 @@ export async function loadProject(): Promise<Partial<ProjectState> | null> {
 }
 
 export async function clearProject() {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.clear();
+  } catch (error) {
+    console.error('Failed to clear local storage:', error);
+  }
 }
 
 export async function exportProject(state: ProjectState) {

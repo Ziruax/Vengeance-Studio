@@ -1,8 +1,10 @@
 import { GoogleGenAI, Modality, Type } from "@google/genai";
+import { PackagingInputs, PackagingResult, CharacterReference } from "../types";
+import { CHANNEL_PRESETS, DEFAULT_PACKAGING_INPUTS } from "./packagingPresets";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
 
-export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_MODEL = "gemini-3.8-flash";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -32,6 +34,7 @@ async function callWithRetry<T>(
 }
 
 const STYLE_DEFINITIONS: Record<string, string> = {
+  'telenovela-drama': 'emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo',
   'noir-90s': '1990s crime documentary noir, 35mm film photograph with authentic film grain, high-contrast desaturated color grading, wet rain-slicked asphalt, heavy mist, moody street lamps, atmospheric silhouettes and obscuring shadows, realistic gritty urban environments (rainy city alleyways, dim interrogation rooms, motel corridors), wide cinematic framing and top-down evidence angles, grounded tactile realism.',
   'stickman': 'High-end 2D hand-drawn stickman animation production keyframe. Clean, bold ink outlines with expressive stylized stick figures (circular heads, clean stick limbs, dynamic postures). VIBRANT COLOR ACCENTS: Standout vibrant colors for key character accessories (e.g. blue vest, red cap, green tie, colorful backpack) and focal props. FULL CONTEXTUAL 2D BACKGROUND ENVIRONMENT: Every scene features a complete, highly stylized 2D hand-drawn animated background directly matching the narrative setting (e.g., illustrated 2D kitchen with counters, cupboards and sink; detailed 2D office cubicle with glowing computer screens; 2D street with storefronts, sidewalk and street lamps; classroom with blackboard and desks) with clear spatial perspective, floor planes, and atmospheric room lighting. Dynamic animation motion lines and expressive visual beats. Clean vector cell-shading aesthetic.',
   'qalb-noor': 'Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, delicate thin gold linework, elegant faceless human silhouette in flowing hooded thobe. Absolute faceless anonymity: no eyes, no mouth, no facial features. Emotion is conveyed purely through silhouette posture and a central radiant heart orb in the chest pulsing with soft golden volumetric light rays and atmospheric light particles. Rich meditative atmospheric background washes (Midnight Blue #0B1D3A, Warm Sand #E8DCC4, Charcoal #1A1A1A) adorned with intricate faint Islamic 8-pointed star geometry at 10% opacity, serene Moorish architectural silhouettes, and warm spiritual ambient glow. Signatures: tiny gold crescent moon in bottom center, faint geometric halo behind the figure, 16:9 aspect ratio, meditative Islamic psychology aesthetic.',
@@ -55,6 +58,7 @@ const STYLE_DEFINITIONS: Record<string, string> = {
 };
 
 const NEGATIVE_CONSTRAINTS: Record<string, string> = {
+  'telenovela-drama': 'photorealistic, 3d render, real photo, flat lighting, plastic skin, deformed faces, blurry, watermark, bad anatomy',
   'noir-90s': 'clear faces, direct eye contact, identifiable features, recognizable people, bright cheerful colors, flat lighting, empty void, white background',
   'stickman': 'photorealistic human faces, realistic 3D human anatomy, photographic textures, complex 3D rendering, blurry chaotic artifacts, empty blank void',
   'qalb-noor': 'bold black cartoon outlines, sketchy marker, doodle lines, cartoon outlines, detailed eyes, detailed mouth, human facial features, modern cluttered objects, photorealistic faces',
@@ -99,29 +103,144 @@ function safeParseJsonArray(text: string): any[] {
   return [];
 }
 
+export function extractDressColorFromText(text: string): string {
+  if (!text) return '';
+  const colorMatches = text.match(/\b(navy blue|crimson red|emerald green|royal blue|sky blue|forest green|charcoal black|jet black|pure white|crisp white|olive green|mustard yellow|burgundy|scarlet|lavender|beige|khaki|cream|gold|silver|grey|gray|black|white|red|blue|green|yellow|brown|purple|pink|orange)\b/gi);
+  if (colorMatches && colorMatches.length > 0) {
+    const uniqueColors = Array.from(new Set(colorMatches.map(c => c.toLowerCase())));
+    return uniqueColors.slice(0, 2).map(c => c.charAt(0).toUpperCase() + c.slice(1)).join(' & ');
+  }
+  return '';
+}
+
 function createFallbackPrompt(
   text: string,
   style: string | undefined,
   previousPrompt?: string,
   characterName?: string,
-  environmentDesc?: string
+  environmentDesc?: string,
+  beatIndex: number = 0,
+  targetLanguage?: string,
+  dressColor?: string,
+  outfit?: string
 ): string {
+  const isSpanish = targetLanguage?.toLowerCase().includes('span') || targetLanguage?.toLowerCase().includes('españ');
   const isQalbNoor = style === 'qalb-noor';
   const isStickman = style === 'stickman';
-  const continuityClause = previousPrompt ? " Continuing immediately from the preceding beat's exact position, posture, and setting:" : "";
-  const charClause = characterName ? ` Character ${characterName.toUpperCase()} in frame.` : '';
-  const envClause = environmentDesc ? ` [SETTING: ${environmentDesc}]` : '';
+  const isTelenovela = style === 'telenovela-drama';
+
+  const continuityClause = previousPrompt 
+    ? (isSpanish 
+        ? " Continuando inmediatamente desde la posición, postura y entorno exactos del cuadro anterior:" 
+        : " Continuing immediately from the preceding beat's exact position, posture, and setting:")
+    : "";
+  
+  const dressClause = (dressColor || outfit)
+    ? (isSpanish
+        ? ` vistiendo atuendo bloqueado: ${outfit || ''} ${dressColor ? `en tono de color ${dressColor}` : ''}`
+        : ` wearing locked wardrobe: ${outfit || ''} ${dressColor ? `in ${dressColor} color` : ''}`)
+    : '';
+
+  const charClause = characterName 
+    ? (isSpanish 
+        ? ` Personaje ${characterName.toUpperCase()} en escena${dressClause}.` 
+        : ` Character ${characterName.toUpperCase()} in frame${dressClause}.`)
+    : '';
+  const envClause = environmentDesc 
+    ? (isSpanish 
+        ? ` [ESCENARIO: ${environmentDesc}]` 
+        : ` [SETTING: ${environmentDesc}]`)
+    : '';
+
+  const cameraPerspectivesEn = [
+    'Cinematic dynamic medium shot, eye-level angle',
+    'Intimate close-up perspective capturing raw emotional response and physical action',
+    'Atmospheric wide establishing framing showing the subject within expansive background depth',
+    'First-person dynamic POV angle capturing direct hands-on action and immediate focal element',
+    'Dramatic low-angle tracking shot with dynamic perspective and depth'
+  ];
+  const cameraPerspectivesEs = [
+    'Plano medio cinematográfico dinámico, ángulo a la altura de los ojos',
+    'Primer plano íntimo que captura la respuesta emocional genuina y la acción física',
+    'Plano general atmosférico que sitúa al sujeto en un entorno con profundidad',
+    'Ángulo POV dinámico en primera persona que captura la acción manual y el objeto focal',
+    'Plano contrapicado dramático con perspectiva dinámica y profundidad visual'
+  ];
+  const cameraPerspectives = isSpanish ? cameraPerspectivesEs : cameraPerspectivesEn;
+  const shotFraming = cameraPerspectives[beatIndex % cameraPerspectives.length];
+
+  if (isTelenovela) {
+    const scenePrefix = `${shotFraming}.${continuityClause}${envClause} ${charClause ? charClause + ' ' : ''}Narrative moment: ${text}`;
+    return `${scenePrefix.trim()}, emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo`;
+  }
 
   if (isQalbNoor) {
-    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework.${continuityClause}${envClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}.${charClause} In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
+    if (isSpanish) {
+      return `Ilustración de geometría sagrada minimalista, pintura digital suave, degradados de luz cálida, líneas doradas finas, ${shotFraming}.${continuityClause}${envClause} Silueta humana elegante y sin rostro con túnica con capucha en postura reflexiva: ${text}.${charClause} En el centro del pecho, un orbe de corazón radiante pulsa con suaves rayos de luz volumétrica dorada. Fondo en azul medianoche (#0B1D3A) y arena cálida (#E8DCC4) con tenues patrones geométricos islámicos de estrellas de 8 puntas al 10% de opacidad. Pequeña luna creciente dorada en el centro inferior, sin rasgos faciales, relación de aspecto 16:9, estilo meditativo espiritual.`;
+    }
+    return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, ${shotFraming}.${continuityClause}${envClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}.${charClause} In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
   }
 
   if (isStickman) {
-    return `High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot.${continuityClause}${envClause} Clean solid black outlines with vibrant color-blocked accessories. Subject and action: ${text}.${charClause} The action takes place in a detailed 2D illustrated animated background environment reflecting the scene setting, with clear floor lines, spatial depth, and contextual props rendered in matching 2D line art with clean color fills. Dynamic animation motion lines, expressive framing, 9:16 portrait format.`;
+    if (isSpanish) {
+      return `Fotograma de animación de figuras de palo 2D dibujado a mano de alta calidad, ${shotFraming}.${continuityClause}${envClause} Trazos negros limpios con accesorios de colores llamativos. Acción narrativa según la línea del guion: ${text}.${charClause} La acción transcurre en un entorno de fondo animado ilustrado en 2D detallado que refleja la escena, con perspectiva y accesorios. Líneas de movimiento dinámicas, formato vertical 9:16.`;
+    }
+    return `High-end 2D hand-drawn stickman animation keyframe, ${shotFraming}.${continuityClause}${envClause} Clean solid black outlines with vibrant color-blocked accessories. Narrative action according to script line: ${text}.${charClause} The action takes place in a detailed 2D illustrated animated background environment reflecting the scene setting, with clear floor lines, spatial depth, and contextual props rendered in matching 2D line art with clean color fills. Dynamic animation motion lines, expressive framing, 9:16 portrait format.`;
   }
 
-  const baseStyle = STYLE_DEFINITIONS[style || ''] || style || 'Cinematic film still, 35mm photograph, dramatic lighting, atmospheric depth, 8k resolution';
-  return `${baseStyle}. Cinematic shot.${continuityClause}${envClause} Action: ${text}.${charClause} Rich, fully developed environment and background with authentic spatial depth, contextual props, architectural details, atmospheric lighting with natural shadows, high contrast, production-ready cinematic composition, no text.`;
+  const baseStyleEn = STYLE_DEFINITIONS[style || ''] || style || 'Cinematic film still, 35mm photograph, dramatic lighting, atmospheric depth, 8k resolution';
+  const baseStyleEs = 'Fotografía cinematográfica en película de 35mm, iluminación dramática, profundidad atmosférica, resolución 8k';
+  const baseStyle = isSpanish ? baseStyleEs : baseStyleEn;
+  
+  if (isSpanish) {
+    return `${baseStyle}, ${shotFraming}.${continuityClause}${envClause} Acción narrativa según la línea del guion: ${text}.${charClause} Entorno y fondo ricamente desarrollados con profundidad espacial auténtica, accesorios contextuales, detalles arquitectónicos, iluminación atmosférica con sombras naturales, alto contraste, composición cinematográfica profesional, sin texto ni marcas de agua.`;
+  }
+  return `${baseStyle}, ${shotFraming}.${continuityClause}${envClause} Narrative action according to script line: ${text}.${charClause} Rich, fully developed environment and background with authentic spatial depth, contextual props, architectural details, atmospheric lighting with natural shadows, high contrast, production-ready cinematic composition, no text.`;
+}
+
+/**
+ * Validates that no prompt in the batch is a duplicate of any previous prompt,
+ * and reinforces unique camera composition and script line details if duplicates are detected.
+ */
+export type GeneratedBatchItem = { index?: number; timestamp: number; prompt: string };
+
+function deduplicateAndEnforceFidelity(
+  batch: GeneratedBatchItem[],
+  existingResults: GeneratedBatchItem[],
+  beatDetails: { timestamp: number; scriptLine: string; beatNumber: number }[]
+): GeneratedBatchItem[] {
+  const seenPrompts = new Set<string>();
+  for (const item of existingResults) {
+    seenPrompts.add(item.prompt.trim().toLowerCase());
+  }
+
+  const cameraVariations = [
+    'Fresh medium shot from dynamic 45-degree angle',
+    'Intimate close-up focusing intensely on hands, focal props, and facial expression',
+    'Wide angle composition emphasizing environmental setting and architectural depth',
+    'Over-the-shoulder POV perspective capturing direct interaction with props',
+    'Dramatic low-angle framing with bold perspective lines'
+  ];
+
+  return batch.map((item, idx) => {
+    const detail = beatDetails[idx] || { timestamp: item.timestamp, scriptLine: '', beatNumber: existingResults.length + idx + 1 };
+    let currentPrompt = item.prompt.trim();
+    const normalized = currentPrompt.toLowerCase();
+
+    // Check if this prompt is an exact duplicate or empty
+    if (seenPrompts.has(normalized) || currentPrompt.length < 30) {
+      const variation = cameraVariations[(detail.beatNumber - 1) % cameraVariations.length];
+      const scriptLineRef = detail.scriptLine ? ` Distinct visual action illustrating script line: "${detail.scriptLine}".` : '';
+      currentPrompt = `${currentPrompt} [Beat #${detail.beatNumber} Variation - ${variation}]:${scriptLineRef}`;
+    }
+
+    seenPrompts.add(currentPrompt.toLowerCase());
+    return {
+      index: item.index,
+      timestamp: item.timestamp,
+      prompt: currentPrompt
+    };
+  });
 }
 
 export async function detectLanguage(text: string): Promise<string> {
@@ -197,20 +316,68 @@ export async function extractSpokenScript(rawText: string) {
 export async function generateImagePrompts(
   script: string, 
   totalDuration: number, 
-  characters: { name: string, appearance: string }[] | undefined, 
+  characters: CharacterReference[] | undefined, 
   style?: string, 
   sceneTiming: number = 5, 
   forcedDuration?: number,
   onProgress?: (progress: number) => void,
-  environments?: { name: string, visualDetails: string }[]
+  environments?: { name: string, visualDetails: string }[],
+  onBatchGenerated?: (batch: GeneratedBatchItem[]) => void,
+  existingPrompts?: GeneratedBatchItem[],
+  signal?: AbortSignal,
+  batchSize: number = 50,
+  targetBeatCount?: number,
+  language?: string
 ) {
-  const durationToUse = forcedDuration || totalDuration;
-  const numImages = Math.max(1, Math.ceil(durationToUse / sceneTiming));
-  const allTimestamps = Array.from({ length: numImages }, (_, i) => i * sceneTiming);
+  const timingToUse = Math.max(1, sceneTiming);
+  let numImages: number;
+  let allTimestamps: number[];
+
+  if (targetBeatCount && targetBeatCount > 0) {
+    numImages = targetBeatCount;
+    allTimestamps = Array.from({ length: numImages }, (_, i) => i * timingToUse);
+  } else {
+    const durationToUse = forcedDuration || totalDuration;
+    numImages = Math.max(1, Math.ceil(durationToUse / timingToUse));
+    allTimestamps = Array.from({ length: numImages }, (_, i) => i * timingToUse);
+  }
+
+  // Resolve target language for storyboard beats
+  let resolvedLang = (language && language !== 'Auto Detect') ? language.trim() : '';
+  if (!resolvedLang && script && script.trim()) {
+    try {
+      resolvedLang = await detectLanguage(script);
+    } catch {
+      resolvedLang = 'English';
+    }
+  }
+  if (!resolvedLang) resolvedLang = 'English';
+
+  // Divide script into sequential sentence segments so each beat maps to an exact script line
+  const scriptSentences = script
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+
+  const getScriptSegmentForBeat = (beatIdx: number, totalBeats: number): string => {
+    if (scriptSentences.length === 0) return script.substring(0, 300);
+    const startIdx = Math.floor((beatIdx / totalBeats) * scriptSentences.length);
+    const endIdx = Math.max(startIdx + 1, Math.floor(((beatIdx + 1) / totalBeats) * scriptSentences.length));
+    return scriptSentences.slice(startIdx, endIdx).join(' ') || scriptSentences[0];
+  };
   
-  // Format character descriptions with uppercase canonical naming anchors
+  // Format character descriptions with uppercase canonical naming anchors, locked dress colors, and wardrobe blueprints
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `• CANONICAL CHARACTER "${c.name.toUpperCase()}": ${c.appearance}`).join('\n')
+    ? characters.map(c => {
+        const dressDetails = [
+          c.dressColor ? `LOCKED DRESS/CLOTHING COLOR: "${c.dressColor}"` : '',
+          c.outfit ? `LOCKED OUTFIT/GARMENTS: "${c.outfit}"` : ''
+        ].filter(Boolean).join(' | ');
+
+        return `• CANONICAL CHARACTER "${c.name.toUpperCase()}":
+  - Physical & Silhouette Profile: ${c.appearance}
+  ${dressDetails ? `- WARDROBE & DRESS COLOR CONTINUITY LOCK: ${dressDetails}` : ''}`;
+      }).join('\n\n')
     : 'No individual characters detected; render narrative subjects with grounded realism.';
 
   const characterNamesList = characters && characters.length > 0
@@ -228,31 +395,62 @@ export async function generateImagePrompts(
 
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
+  const isTelenovela = style === 'telenovela-drama';
 
-  // BATCHING LOGIC: Process in chunks of 50 prompts per call (sweet spot between 40-100) for maximum speed and optimal rate limits
-  const BATCH_SIZE = 50;
-  const results: { timestamp: number; prompt: string }[] = [];
+  // Configurable batch size up to 50 prompts per call
+  const BATCH_SIZE = Math.max(5, Math.min(50, batchSize || 50));
+  const results: GeneratedBatchItem[] = existingPrompts ? [...existingPrompts] : [];
+  const startIndex = results.length;
+  const timestampsToGenerate = allTimestamps.slice(startIndex);
   
-  for (let i = 0; i < allTimestamps.length; i += BATCH_SIZE) {
-    const currentBatch = allTimestamps.slice(i, i + BATCH_SIZE);
-    const isFirstBatch = i === 0;
+  for (let i = 0; i < timestampsToGenerate.length; i += BATCH_SIZE) {
+    if (signal?.aborted) throw new Error("Aborted");
+    const currentBatch = timestampsToGenerate.slice(i, i + BATCH_SIZE);
+    const isFirstBatch = i === 0 && startIndex === 0;
     
-    // Provide continuity context from the last few frames to the new batch
+    // Provide continuity context from the last frame to the new batch
     const lastResult = results[results.length - 1];
 
-    // Pacing between batches to respect 15 RPM limit (1 req / 4s)
+    // Compute exact script line metadata for this batch
+    const beatDetails = currentBatch.map((ts, idx) => {
+      const globalBeatIdx = startIndex + i + idx;
+      const scriptLine = getScriptSegmentForBeat(globalBeatIdx, allTimestamps.length);
+      return {
+        timestamp: ts,
+        scriptLine,
+        beatNumber: globalBeatIdx + 1
+      };
+    });
+
+    const batchScriptDetails = beatDetails.map(b => 
+      `[Beat #${b.beatNumber} | Timestamp ${b.timestamp}s]\nSpecific Script Line to Illustrate: "${b.scriptLine}"`
+    ).join('\n\n');
+
+    // Pacing between batches to respect rate limits
     if (!isFirstBatch) {
-      await sleep(1200);
+      await sleep(1000);
+      if (signal?.aborted) throw new Error("Aborted");
     }
 
     try {
       const batchResults = await callWithRetry(async () => {
+        if (signal?.aborted) throw new Error("Aborted");
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: `Full Narrative Content (Context Only): "${script.substring(0, 100000)}". 
           
           TASK: Create EXACTLY ${currentBatch.length} strictly synchronized, sequentially chained, production-ready image generation prompts for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
-          Every prompt must be a self-contained, complete visual description (100-160 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
+          Every prompt must be a self-contained, complete visual description (55-80 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
+
+          SPECIFIC SCRIPT LINES TO ILLUSTRATE FOR EACH BEAT IN THIS BATCH:
+          ${batchScriptDetails}
+
+          CRITICAL RULE 0 — STRICT TARGET PROMPT LANGUAGE MANDATE (MANDATORY NON-NEGOTIABLE):
+          - TARGET LANGUAGE: "${resolvedLang.toUpperCase()}"
+          - ALL generated text-to-image prompts in this batch MUST BE WRITTEN 100% IN ${resolvedLang.toUpperCase()}.
+          - Even if the input script or dialogue is in another language, you MUST TRANSLATE and express every visual prompt description, action, camera angle, lighting, and environment detail entirely in ${resolvedLang.toUpperCase()}.
+          - Maintain uppercase canonical character names from the roster (e.g. [ ${characterNamesList} ]).
+          - Do NOT write prompts in English if ${resolvedLang.toUpperCase()} is requested (unless English is selected).
 
           CRITICAL RULE 1 — STRICT CANONICAL CHARACTER NAMING (NO GENERIC TERMS, NO NAME SWAPPING):
           - OFFICIAL CHARACTER ROSTER: [ ${characterNamesList} ]
@@ -262,9 +460,16 @@ export async function generateImagePrompts(
           - ZERO NAME HALLUCINATION: NEVER invent random or new character names not in the roster.
           - FIRST-PERSON MAPPING: If the script uses "I", "me", "my", you MUST identify and depict the designated protagonist character from the roster.
           - ACCURATE PRESENCE & RELEVANCE: ONLY depict characters who are genuinely present in that moment. Do NOT swap character roles or attribute one character's action to another.
-          - PERPETUAL WARDROBE LOCK: Every time a character appears, explicitly mention their signature wardrobe items and colors from their roster profile (e.g. "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature navy ribbed sweater and dark jeans..."). Characters must not arbitrarily change outfits between beats in the same scene.
 
-          CRITICAL RULE 2 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
+          CRITICAL RULE 2 — MANDATORY DRESS COLOR & WARDROBE LOCK (ZERO CLOTHING OR COLOR DRIFT — TOP CONTINUITY MANDATE):
+          - WHY THIS RULE EXISTS: In text-to-image AI models (Midjourney, Flux, SDXL, Imagen), if a prompt mentions a character without explicitly specifying their exact dress color and clothing garments, the model will randomly randomize clothing colors on every beat (e.g. green dress in beat 1, red sweater in beat 2, yellow shirt in beat 3), completely destroying visual continuity!
+          - MANDATORY PROMPT SYNTAX FOR CHARACTERS: WHENEVER A CHARACTER APPEARS IN ANY BEAT PROMPT, YOU MUST EXPLICITLY INCLUDE THEIR EXACT LOCKED DRESS COLOR AND CLOTHING PIECES:
+            * Syntax: "[CHARACTER_NAME] wearing [EXACT LOCKED DRESS COLOR & OUTFIT]"
+            * Example: "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature ${characters?.[0]?.dressColor || 'navy-blue'} ${characters?.[0]?.outfit || 'tailored coat'}..."
+          - ZERO COLOR DRIFT MANDATE: A character's dress color, clothing type, and outfit style MUST REMAIN 100% IDENTICAL across all beats in the scene. NEVER change, alter, or randomize a character's dress color between beats!
+          - PROHIBITED: NEVER describe a character in generic or uncolored clothing terms like "wearing clothes", "in casual clothes", or omitting the garment color. ALWAYS name the specific dress color (e.g. "navy-blue dress", "crimson-red knit sweater", "charcoal-grey suit").
+
+          CRITICAL RULE 3 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
           - OFFICIAL ENVIRONMENTS ROSTER: [ ${environmentNamesList} ]
           ${environmentContext}
           - BACKGROUND SYNCHRONIZATION PRINCIPLE: In AI image generation, keeping the background identical across multiple frames requires repeating the exact same environmental descriptor tokens.
@@ -272,7 +477,7 @@ export async function generateImagePrompts(
           - DO NOT randomly alter room colors, move doors/windows, or change kitchen cabinetry between adjacent frames in the same scene.
           - MOTIVATED TRANSITIONS: When and only when the narrative explicitly cuts to a different setting (e.g. moving from the kitchen to a rainy street), begin the prompt with: "[SCENE CUT TO: <ENVIRONMENT_NAME>]" and adopt that environment's master specification.
 
-          CRITICAL RULE 3 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
+          CRITICAL RULE 4 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
           - ALL PROMPTS MUST FORM A SEAMLESS, CONTINUOUS VISUAL TIMELINE:
             * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends in physical posture, hand position, and action momentum.
             * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
@@ -281,6 +486,16 @@ export async function generateImagePrompts(
             * Characters NEVER reset to generic default poses or switch sides of the room between adjacent beats.
           - PROPS & CARRIED OBJECTS:
             * Items held or interacted with in beat N must remain held or interacted with in beat N+1 unless explicitly put down.
+
+          CRITICAL RULE 5 — STRICT FIDELITY TO SCRIPT LINE (ACCORDING TO SCRIPT LINE):
+          - EACH PROMPT MUST DIRECTLY ILLUSTRATE ITS SPECIFIC SCRIPT LINE:
+            Look at "Specific Script Line to Illustrate" for each beat. Your prompt MUST visually depict that exact narrative event and line.
+            Do NOT generate disconnected or generic filler scenes. Every action, subject, prop, and emotional beat must correspond directly to that script line.
+
+          CRITICAL RULE 6 — ZERO DUPLICATE PROMPTS (ABSOLUTE PROHIBITION):
+          - NO TWO PROMPTS MAY BE IDENTICAL OR NEAR-IDENTICAL. Every single prompt MUST be completely unique and describe a new advancing moment.
+          - NEVER repeat the same description, subject phrasing, or visual composition across beats.
+          - If multiple beats occur in the same location, vary camera shot angle (e.g. wide establishing shot -> medium action -> intimate close-up POV), physical momentum, and subject gaze/expression to visually advance the narrative.
 
           ${STYLE_DEFINITIONS[style || ''] ? `MASTER ARTISTIC STYLE (PERPETUAL): ${STYLE_DEFINITIONS[style!]}` : style ? `MASTER ARTISTIC STYLE: ${style}` : ''}
           
@@ -291,16 +506,19 @@ The preceding batch ended at [${lastResult.timestamp}s] with this exact visual p
 THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK UP DIRECTLY FROM THIS EXACT VISUAL MOMENT AND SETTING, continuing the subject's ongoing action and maintaining the exact same room, lighting, wardrobe, and props!` : ''}
 
           MANDATORY PRODUCTION-READY PROMPT FORMAT:
-          Each prompt should naturally integrate:
+          Each prompt must be a self-contained, highly descriptive text-to-image prompt (55-80 words) that naturally integrates:
           1. Setting Anchor: The exact master environment name and its fixed architectural/lighting details.
           2. Character Presence & Wardrobe: Exact canonical names in ALL CAPS with signature clothing colors and items.
-          3. Continuing Action & Emotion: Exact posture and physical progression from the previous beat.
+          3. Continuing Action & Emotion: Exact posture and physical progression from the previous beat, specifically illustrating the script line.
           4. Camera Framing & Lighting: Shot angle (wide, medium, close-up), lens, and lighting mood.
-          ${isQalbNoor ? `5. Qalb Noor Specifics: Minimalist sacred geometry, faceless silhouette in hooded thobe, glowing heart light in chest, midnight blue / warm sand wash with 10% opacity 8-pointed stars, tiny gold crescent in bottom center.` : isStickman ? `5. Stickman Specifics: High-end 2D hand-drawn stickman animation, bold ink outlines, vibrant color-blocked accessories, detailed 2D illustrated background environment with perspective floor lines and room props, dynamic wobble lines, 9:16 portrait format.` : `5. Cinematic Specifics: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
+          ${isTelenovela ? `5. TELENOVELA DRAMA MANDATORY PROMPT FORMULA:
+             Every single prompt MUST strictly follow this exact user formula:
+             [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `5. Qalb Noor Specifics: Minimalist sacred geometry, faceless silhouette in hooded thobe, glowing heart light in chest, midnight blue / warm sand wash with 10% opacity 8-pointed stars, tiny gold crescent in bottom center.` : isStickman ? `5. Stickman Specifics: High-end 2D hand-drawn stickman animation, bold ink outlines, vibrant color-blocked accessories, detailed 2D illustrated background environment with perspective floor lines and room props, dynamic wobble lines, 9:16 portrait format.` : `5. Cinematic Specifics: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
           - NO TEXT: Strictly NO letters or numbers in the visuals.
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
+            maxOutputTokens: 16384,
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.ARRAY,
@@ -320,20 +538,64 @@ THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK U
         if (!batch || batch.length === 0) {
           throw new Error("Empty batch response from model");
         }
-        return batch;
+        
+        // Guarantee every single timestamp in currentBatch is populated (fill any gaps)
+        const completeBatch: GeneratedBatchItem[] = [];
+        for (let bIdx = 0; bIdx < currentBatch.length; bIdx++) {
+          const ts = currentBatch[bIdx];
+          const globalBeatIdx = startIndex + i + bIdx;
+          const found = batch.find(p => p.timestamp === ts) || batch[bIdx];
+          if (found && found.prompt && found.prompt.trim().length > 15) {
+            completeBatch.push({
+              index: globalBeatIdx,
+              timestamp: ts,
+              prompt: found.prompt.trim()
+            });
+          } else {
+            const scriptLine = getScriptSegmentForBeat(globalBeatIdx, allTimestamps.length);
+            const prevPrompt = completeBatch.length > 0 
+              ? completeBatch[completeBatch.length - 1].prompt 
+              : (results[results.length - 1]?.prompt || '');
+            const fallbackCharObj = characters?.[0];
+            completeBatch.push({
+              index: globalBeatIdx,
+              timestamp: ts,
+              prompt: createFallbackPrompt(scriptLine, style, prevPrompt, fallbackCharObj?.name, environments?.[0]?.name, globalBeatIdx, resolvedLang, fallbackCharObj?.dressColor, fallbackCharObj?.outfit)
+            });
+          }
+        }
+
+        return deduplicateAndEnforceFidelity(completeBatch, results, beatDetails);
       }, 2, 1000);
 
       results.push(...batchResults);
-    } catch (error) {
+      if (onBatchGenerated) {
+        onBatchGenerated(batchResults);
+      }
+    } catch (error: any) {
+      if (signal?.aborted || error?.message === "Aborted") {
+        throw error;
+      }
       console.warn(`Batch starting at ${currentBatch[0]}s failed after retries. Using fallback prompts.`, error);
-      const fallbackChar = characters?.[0]?.name;
+      const fallbackCharObj = characters?.[0];
+      const fallbackChar = fallbackCharObj?.name;
       const fallbackEnv = environments?.[0]?.name;
-      for (const ts of currentBatch) {
-        const prevPrompt = results[results.length - 1]?.prompt;
-        results.push({
+      const fallbackBatch: GeneratedBatchItem[] = [];
+      for (let bIdx = 0; bIdx < currentBatch.length; bIdx++) {
+        const ts = currentBatch[bIdx];
+        const globalIdx = startIndex + i + bIdx;
+        const scriptLine = getScriptSegmentForBeat(globalIdx, allTimestamps.length);
+        const prevPrompt = (fallbackBatch.length > 0 ? fallbackBatch[fallbackBatch.length - 1]?.prompt : results[results.length - 1]?.prompt);
+        fallbackBatch.push({
+          index: globalIdx,
           timestamp: ts,
-          prompt: createFallbackPrompt(`Narrative beat at ${ts}s advancing action from previous moment`, style, prevPrompt, fallbackChar, fallbackEnv)
+          prompt: createFallbackPrompt(scriptLine, style, prevPrompt, fallbackChar, fallbackEnv, globalIdx, resolvedLang, fallbackCharObj?.dressColor, fallbackCharObj?.outfit)
         });
+      }
+      const dedupedFallback = deduplicateAndEnforceFidelity(fallbackBatch, results, beatDetails);
+      results.push(...dedupedFallback);
+      if (onBatchGenerated) {
+        onBatchGenerated(dedupedFallback);
       }
     }
 
@@ -347,14 +609,43 @@ THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK U
 
 export async function generateTimestampedImagePrompts(
   scenes: { timestampStr: string; seconds: number; text: string }[],
-  characters: { name: string, appearance: string }[] | undefined,
+  characters: CharacterReference[] | undefined,
   style?: string,
   onProgress?: (progress: number) => void,
-  environments?: { name: string, visualDetails: string }[]
+  environments?: { name: string, visualDetails: string }[],
+  onBatchGenerated?: (batch: GeneratedBatchItem[]) => void,
+  existingPrompts?: GeneratedBatchItem[],
+  signal?: AbortSignal,
+  batchSize: number = 50,
+  language?: string
 ) {
-  // Format character descriptions with uppercase canonical naming anchors
+  // Use caller-provided scenes directly without unrequested secondary re-merging
+  const sanitizedScenes = scenes;
+
+  // Resolve target language for storyboard beats
+  let resolvedLang = (language && language !== 'Auto Detect') ? language.trim() : '';
+  if (!resolvedLang && sanitizedScenes && sanitizedScenes.length > 0) {
+    try {
+      const sampleText = sanitizedScenes.slice(0, 10).map(s => s.text).join(' ');
+      resolvedLang = await detectLanguage(sampleText);
+    } catch {
+      resolvedLang = 'English';
+    }
+  }
+  if (!resolvedLang) resolvedLang = 'English';
+
+  // Format character descriptions with uppercase canonical naming anchors, locked dress colors, and wardrobe blueprints
   const characterContext = characters && characters.length > 0 
-    ? characters.map(c => `• CANONICAL CHARACTER "${c.name.toUpperCase()}": ${c.appearance}`).join('\n')
+    ? characters.map(c => {
+        const dressDetails = [
+          c.dressColor ? `LOCKED DRESS/CLOTHING COLOR: "${c.dressColor}"` : '',
+          c.outfit ? `LOCKED OUTFIT/GARMENTS: "${c.outfit}"` : ''
+        ].filter(Boolean).join(' | ');
+
+        return `• CANONICAL CHARACTER "${c.name.toUpperCase()}":
+  - Physical & Silhouette Profile: ${c.appearance}
+  ${dressDetails ? `- WARDROBE & DRESS COLOR CONTINUITY LOCK: ${dressDetails}` : ''}`;
+      }).join('\n\n')
     : 'No individual characters detected; render narrative subjects with grounded realism.';
 
   const characterNamesList = characters && characters.length > 0
@@ -372,35 +663,60 @@ export async function generateTimestampedImagePrompts(
 
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
+  const isTelenovela = style === 'telenovela-drama';
 
-  // Process in chunks of 50 prompts per call (sweet spot between 40-100) for fast throughput with gemini-3.5-flash-lite
-  const BATCH_SIZE = 50;
-  const results: { timestamp: number; prompt: string }[] = [];
+  // Configurable batch size up to 50 prompts per call
+  const BATCH_SIZE = Math.max(5, Math.min(50, batchSize || 50));
+  const results: GeneratedBatchItem[] = existingPrompts ? [...existingPrompts] : [];
+  const startIndex = results.length;
+  const scenesToGenerate = sanitizedScenes.slice(startIndex);
   
-  for (let i = 0; i < scenes.length; i += BATCH_SIZE) {
-    const currentBatch = scenes.slice(i, i + BATCH_SIZE);
-    const isFirstBatch = i === 0;
+  for (let i = 0; i < scenesToGenerate.length; i += BATCH_SIZE) {
+    if (signal?.aborted) throw new Error("Aborted");
+    const currentBatch = scenesToGenerate.slice(i, i + BATCH_SIZE);
+    const isFirstBatch = i === 0 && startIndex === 0;
     
     // Provide continuity context from the last few frames to the new batch
     const lastResult = results[results.length - 1];
 
-    // Format the current batch as a list of scenes to describe
-    const scenesToDescribe = currentBatch.map((s, idx) => `Timestamp: ${s.timestampStr} (${s.seconds}s) [Beat #${i + idx + 1}]\nNarrative Action/Dialogue: "${s.text}"`).join('\n\n');
+    // Compute beat details for deduplication and fidelity enforcement
+    const beatDetails = currentBatch.map((s, idx) => ({
+      timestamp: s.seconds,
+      scriptLine: s.text,
+      beatNumber: startIndex + i + idx + 1
+    }));
+
+    // Format the current batch as a list of scenes to describe with explicit script lines
+    const scenesToDescribe = currentBatch.map((s, idx) => 
+      `[Beat #${startIndex + i + idx + 1} | Timestamp ${s.timestampStr} (${s.seconds}s)]\nExact Script Line to Illustrate: "${s.text}"`
+    ).join('\n\n');
 
     // Pacing between batches to respect 15 RPM limit and prevent rate limit exhaustion
     if (!isFirstBatch) {
-      await sleep(1200);
+      await sleep(1000);
+      if (signal?.aborted) throw new Error("Aborted");
     }
 
     try {
       const batchResults = await callWithRetry(async () => {
+        if (signal?.aborted) throw new Error("Aborted");
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: `Full Storyboard Conversion Request.
           
-          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt (100-160 words). Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
+          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt (55-80 words). Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
           Every prompt must be self-contained and immediately ready to be pasted into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
           
+          TIMESTAMPS AND SCRIPT LINES TO CONVERT:
+          ${scenesToDescribe}
+
+          CRITICAL RULE 0 — STRICT TARGET PROMPT LANGUAGE MANDATE (MANDATORY NON-NEGOTIABLE):
+          - TARGET LANGUAGE: "${resolvedLang.toUpperCase()}"
+          - ALL generated text-to-image prompts in this batch MUST BE WRITTEN 100% IN ${resolvedLang.toUpperCase()}.
+          - Even if the input script or dialogue is in another language, you MUST TRANSLATE and express every visual prompt description, action, camera angle, lighting, and environment detail entirely in ${resolvedLang.toUpperCase()}.
+          - Maintain uppercase canonical character names from the roster (e.g. [ ${characterNamesList} ]).
+          - Do NOT write prompts in English if ${resolvedLang.toUpperCase()} is requested (unless English is selected).
+
           CRITICAL RULE 1 — STRICT CANONICAL CHARACTER NAMING (NO GENERIC TERMS, NO NAME SWAPPING):
           - OFFICIAL CHARACTER ROSTER: [ ${characterNamesList} ]
           ${characterContext}
@@ -409,9 +725,16 @@ export async function generateTimestampedImagePrompts(
           - ZERO NAME HALLUCINATION: NEVER invent random or new character names not in the roster.
           - FIRST-PERSON MAPPING: If the script uses "I", "me", "my", you MUST identify and depict the designated protagonist character from the roster.
           - ACCURATE PRESENCE & RELEVANCE: ONLY depict characters who are genuinely present in that moment. Do NOT swap character roles or attribute one character's action to another.
-          - PERPETUAL WARDROBE LOCK: Every time a character appears, explicitly mention their signature wardrobe items and colors from their roster profile (e.g. "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature navy ribbed sweater and dark jeans..."). Characters must not arbitrarily change outfits between beats in the same scene.
 
-          CRITICAL RULE 2 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
+          CRITICAL RULE 2 — MANDATORY DRESS COLOR & WARDROBE LOCK (ZERO CLOTHING OR COLOR DRIFT — TOP CONTINUITY MANDATE):
+          - WHY THIS RULE EXISTS: In text-to-image AI models (Midjourney, Flux, SDXL, Imagen), if a prompt mentions a character without explicitly specifying their exact dress color and clothing garments, the model will randomly randomize clothing colors on every beat (e.g. green dress in beat 1, red sweater in beat 2, yellow shirt in beat 3), completely destroying visual continuity!
+          - MANDATORY PROMPT SYNTAX FOR CHARACTERS: WHENEVER A CHARACTER APPEARS IN ANY BEAT PROMPT, YOU MUST EXPLICITLY INCLUDE THEIR EXACT LOCKED DRESS COLOR AND CLOTHING PIECES:
+            * Syntax: "[CHARACTER_NAME] wearing [EXACT LOCKED DRESS COLOR & OUTFIT]"
+            * Example: "${characters?.[0]?.name ? characters[0].name.toUpperCase() : 'SARAH'} wearing her signature ${characters?.[0]?.dressColor || 'navy-blue'} ${characters?.[0]?.outfit || 'tailored coat'}..."
+          - ZERO COLOR DRIFT MANDATE: A character's dress color, clothing type, and outfit style MUST REMAIN 100% IDENTICAL across all beats in the scene. NEVER change, alter, or randomize a character's dress color between beats!
+          - PROHIBITED: NEVER describe a character in generic or uncolored clothing terms like "wearing clothes", "in casual clothes", or omitting the garment color. ALWAYS name the specific dress color (e.g. "navy-blue dress", "crimson-red knit sweater", "charcoal-grey suit").
+
+          CRITICAL RULE 3 — STRICT BACKGROUND & ENVIRONMENT SYNCHRONIZATION (ZERO BACKGROUND DRIFT):
           - OFFICIAL ENVIRONMENTS ROSTER: [ ${environmentNamesList} ]
           ${environmentContext}
           - BACKGROUND SYNCHRONIZATION PRINCIPLE: In AI image generation, keeping the background identical across multiple frames requires repeating the exact same environmental descriptor tokens.
@@ -419,7 +742,7 @@ export async function generateTimestampedImagePrompts(
           - DO NOT randomly alter room colors, move doors/windows, or change kitchen cabinetry between adjacent frames in the same scene.
           - MOTIVATED TRANSITIONS: When and only when the narrative explicitly cuts to a different setting (e.g. moving from the kitchen to a rainy street), begin the prompt with: "[SCENE CUT TO: <ENVIRONMENT_NAME>]" and adopt that environment's master specification.
 
-          CRITICAL RULE 3 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
+          CRITICAL RULE 4 — SEQUENTIAL ACTION & POSTURE CONTINUITY (HIGHEST PRIORITY):
           - ALL PROMPTS MUST FORM A SEAMLESS, SYNCHRONIZED VISUAL TIMELINE:
             * The 2nd prompt MUST pick up EXACTLY where the 1st prompt ends in physical posture, hand position, and action momentum.
             * The 3rd prompt MUST pick up EXACTLY where the 2nd prompt ends, and so on throughout the entire sequence.
@@ -429,8 +752,16 @@ export async function generateTimestampedImagePrompts(
           - PROPS & CARRIED OBJECTS:
             * Items held or interacted with in beat N must remain held or interacted with in beat N+1 unless explicitly put down.
 
-          TIMESTAMPS TO CONVERT:
-          ${scenesToDescribe}
+          CRITICAL RULE 5 — STRICT FIDELITY TO SCRIPT LINE (ACCORDING TO SCRIPT LINE):
+          - EACH PROMPT MUST DIRECTLY AND FAITHFULLY REALIZE ITS EXACT SCRIPT LINE:
+            Look at "Exact Script Line to Illustrate" for each timestamp. Your prompt MUST visually depict that exact action, narrative progression, and emotion.
+            Do NOT hallucinate irrelevant filler scenes that contradict or ignore what the script line says.
+          - KEY OBJECTS & ACTIONS: If the script line mentions a specific item (e.g. "discount tag", "car keys", "coffee mug", "laptop") or action ("gasps in shock", "runs toward door", "picks up phone"), that exact element must be prominently described and rendered.
+
+          CRITICAL RULE 6 — ZERO DUPLICATE PROMPTS (ABSOLUTE PROHIBITION):
+          - NO TWO PROMPTS MAY BE IDENTICAL OR NEAR-IDENTICAL. Every single beat prompt MUST be completely unique and distinctly describe a new advancing moment.
+          - NEVER repeat or duplicate sentence phrasing, subject poses, or descriptions across different beats.
+          - If adjacent script lines describe a continuous moment, CHANGE THE CAMERA FRAMING AND PERSPECTIVE (e.g. Beat N: wide establishing shot; Beat N+1: intimate close-up on hands or expression), showing physical progression.
           
           ${STYLE_DEFINITIONS[style || ''] ? `MASTER ARTISTIC STYLE: ${STYLE_DEFINITIONS[style!]}` : style ? `MASTER ARTISTIC STYLE: ${style}` : ''}
           
@@ -445,17 +776,18 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
              - Every single prompt MUST include a rich, detailed, contextual background setting directly derived from the narrative script (e.g., kitchen with cabinets and dirty dishes; dark rain-soaked street with flickering streetlamps; modern courtroom with wooden benches; cozy living room with couch and family photos; high-school hallway with lockers).
              - NEVER generate an empty white void, blank backdrop, or missing background. Describe room architecture, wall textures, flooring, furniture, windows, weather, and environmental background objects with spatial depth (foreground, midground, and background layers).
           2. PRIMARY SUBJECT & DYNAMIC ACTION:
-             - Clearly describe the subject's exact pose, dynamic action, facial expression/emotion, interaction with objects, and clothing details.
+             - Clearly describe the subject's exact pose, dynamic action illustrating the script line, facial expression/emotion, interaction with objects, and clothing details.
           3. LIGHTING & ATMOSPHERE:
              - Specify the lighting source and mood (e.g., warm golden sunlight through window, moody dim lamp, dramatic rim lighting, cool fluorescent hum, neon reflections on wet surfaces), volumetric dust motes, rain, or mist.
           4. CAMERA & COMPOSITION:
              - Specify shot type (e.g., cinematic wide establishing shot, medium shot, dramatic close-up, first-person POV, over-the-shoulder), camera angle (eye-level, low angle, Dutch tilt), and depth of field.
           5. ARTISTIC MEDIUM & STYLE DETAILS:
-             ${isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
+              ${isTelenovela ? `- Telenovela Drama Illustration (MANDATORY FORMULA): Every single prompt MUST strictly follow this exact user formula: [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
           - NO TEXT: Strictly NO letters or numbers in the visuals.
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
+            maxOutputTokens: 16384,
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.ARRAY,
@@ -475,38 +807,95 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
         if (!batch || batch.length === 0) {
           throw new Error("Empty batch response from model");
         }
-        return batch;
+        
+        // Guarantee every single scene in currentBatch is populated (fill any gaps)
+        const completeBatch: GeneratedBatchItem[] = [];
+        for (let sIdx = 0; sIdx < currentBatch.length; sIdx++) {
+          const scene = currentBatch[sIdx];
+          const globalIdx = startIndex + i + sIdx;
+          const found = batch.find(p => p.timestamp === scene.seconds) || batch[sIdx];
+          if (found && found.prompt && found.prompt.trim().length > 15) {
+            completeBatch.push({
+              index: globalIdx,
+              timestamp: scene.seconds,
+              prompt: found.prompt.trim()
+            });
+          } else {
+            const prevPrompt = completeBatch.length > 0
+              ? completeBatch[completeBatch.length - 1].prompt
+              : (results[results.length - 1]?.prompt || '');
+            const fallbackCharObj = characters?.[0];
+            completeBatch.push({
+              index: globalIdx,
+              timestamp: scene.seconds,
+              prompt: createFallbackPrompt(scene.text, style, prevPrompt, fallbackCharObj?.name, environments?.[0]?.name, globalIdx, resolvedLang, fallbackCharObj?.dressColor, fallbackCharObj?.outfit)
+            });
+          }
+        }
+
+        return deduplicateAndEnforceFidelity(completeBatch, results, beatDetails);
       }, 2, 1000);
 
       results.push(...batchResults);
-    } catch (error) {
+      if (onBatchGenerated) {
+        onBatchGenerated(batchResults);
+      }
+    } catch (error: any) {
+      if (signal?.aborted || error?.message === "Aborted") {
+        throw error;
+      }
       console.warn(`Timestamp batch starting at index ${i} failed after retries. Generating high-quality fallback prompts.`, error);
-      const fallbackChar = characters?.[0]?.name;
+      const fallbackCharObj = characters?.[0];
+      const fallbackChar = fallbackCharObj?.name;
       const fallbackEnv = environments?.[0]?.name;
-      for (const scene of currentBatch) {
-        const prevPrompt = results[results.length - 1]?.prompt;
-        results.push({
+      const fallbackBatch: GeneratedBatchItem[] = [];
+      for (let sIdx = 0; sIdx < currentBatch.length; sIdx++) {
+        const scene = currentBatch[sIdx];
+        const globalIdx = startIndex + i + sIdx;
+        const prevPrompt = (fallbackBatch.length > 0 ? fallbackBatch[fallbackBatch.length - 1]?.prompt : results[results.length - 1]?.prompt);
+        fallbackBatch.push({
+          index: globalIdx,
           timestamp: scene.seconds,
-          prompt: createFallbackPrompt(scene.text, style, prevPrompt, fallbackChar, fallbackEnv)
+          prompt: createFallbackPrompt(scene.text, style, prevPrompt, fallbackChar, fallbackEnv, globalIdx, resolvedLang, fallbackCharObj?.dressColor, fallbackCharObj?.outfit)
         });
+      }
+      const dedupedFallback = deduplicateAndEnforceFidelity(fallbackBatch, results, beatDetails);
+      results.push(...dedupedFallback);
+      if (onBatchGenerated) {
+        onBatchGenerated(dedupedFallback);
       }
     }
     
     if (onProgress) {
-      onProgress(Math.min(99, (results.length / scenes.length) * 100));
+      onProgress(Math.min(99, (results.length / sanitizedScenes.length) * 100));
     }
   }
 
   return results;
 }
 
-export async function generateCharacterAndStyle(script: string, baseStyle: string): Promise<{
-  characters: { name: string; appearance: string }[];
+export async function generateCharacterAndStyle(
+  script: string, 
+  baseStyle: string,
+  language?: string
+): Promise<{
+  characters: CharacterReference[];
   environments: { name: string; visualDetails: string }[];
   style: string;
 }> {
   const isStickman = baseStyle === 'stickman';
   const isQalbNoor = baseStyle === 'qalb-noor';
+  const isTelenovela = baseStyle === 'telenovela-drama';
+
+  let resolvedLang = (language && language !== 'Auto Detect') ? language.trim() : '';
+  if (!resolvedLang && script && script.trim()) {
+    try {
+      resolvedLang = await detectLanguage(script);
+    } catch {
+      resolvedLang = 'English';
+    }
+  }
+  if (!resolvedLang) resolvedLang = 'English';
 
   const response = await callWithRetry(async () => {
     return await ai.models.generateContent({
@@ -515,7 +904,10 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
       Analyze this narrative script thoroughly: "${script.substring(0, 100000)}". 
       Using the base style "${STYLE_DEFINITIONS[baseStyle] || baseStyle}", establish a strict "Production Bible" (Master Visual Specification).
 
-      TASK 1: CANONICAL CHARACTER REFERENCE ROSTER
+      TARGET LANGUAGE MANDATE: "${resolvedLang.toUpperCase()}"
+      Write all appearance descriptions, clothing items, environmental blueprints, and style guidelines in ${resolvedLang.toUpperCase()}. Keep character and environment names as clean UPPERCASE IDENTIFIERS (e.g. "SARAH", "MATEO", "LIVING_ROOM").
+
+      TASK 1: CANONICAL CHARACTER REFERENCE ROSTER & MANDATORY DRESS COLOR SPECIFICATION
       Identify EVERY character who appears, acts, or speaks in the narrative.
       - CANONICAL NAMING (MANDATORY):
         * Assign a unique, permanent, authoritative name in ALL-CAPS to each character (e.g. "SARAH", "DETECTIVE_MILLER", "MAMA_BEAR").
@@ -523,10 +915,11 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
         * If a character is unnamed in the text (e.g. "an old beggar", "a young boy"), give them a distinct, fixed uppercase name (e.g. "OLD_BEGGAR", "BOY_TIM") so prompts can call them consistently.
         * For Stickman style: Name them clearly by role or accessory (e.g. "STICK_MOM", "STICK_BOY", "STICK_BOSS").
         * For Qalb Noor style: Use spiritual archetypes (e.g. "THE_SEEKER", "THE_GUIDE").
-      - PHYSICAL IDENTITY & PERPETUAL WARDROBE LOCK:
-        * Detail their exact age, physical build, distinctive facial/silhouette features, and EXACT clothing items, fabrics, and colors (e.g., "Navy ribbed wool turtleneck sweater, faded dark-wash denim jeans, brown leather Chelsea boots, tortoiseshell glasses, silver wedding band").
-        * This wardrobe will remain locked and repeated across all scenes to ensure 100% visual consistency.
-        * ${isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
+      - MANDATORY LOCKED DRESS COLOR & OUTFIT SPECIFICATION (CRITICAL CONTINUITY MANDATE):
+        * For EVERY character, you MUST define an authoritative, locked outfit with SPECIFIC, UNAMBIGUOUS DRESS & CLOTHING COLORS (e.g., dressColor: "Navy Blue & Crisp White" or "Crimson Red & Charcoal Black").
+        * Specify outfit: Exact garments and clothing pieces (e.g. "Tailored navy-blue blazer over crisp white shirt, dark tailored trousers, and polished black shoes").
+        * This exact dress color and clothing combination is MANDATORY so AI image generators (Midjourney, Flux, SDXL) will never randomly swap clothing colors between beats!
+        * ${isTelenovela ? `TELENOVELA DRAMA: Expressive faces with dramatic emotional features (tears, furrowed brows, shock, confrontational scowls), semi-realistic digital painting with watercolor and oil blend texture. Specify contemporary stylish clothing with vivid locked dress colors and detailed fabric textures.` : isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
       - STRICT PROHIBITION: FORBIDDEN from using names or likenesses of real celebrities.
 
       TASK 2: MASTER SCENE ENVIRONMENTS (BACKGROUND SYNCHRONIZATION BLUEPRINT)
@@ -538,7 +931,7 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
 
       TASK 3: MASTER ARTISTIC & CINEMATOGRAPHY BLUEPRINT
       Create a technical layout and styling specification tailored to the narrative's soul:
-      - ${isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
+      - ${isTelenovela ? `TELENOVELA DRAMA SPECIFICATIONS: Semi-realistic digital painting with watercolor and oil blend texture, soft cinematic lighting (warm interior lamp contrasting with blue evening window light), highly expressive faces, modern home interior, detailed brush texture, dramatic mood, 16:9 aspect ratio, --no photorealistic, no 3d render, no real photo.` : isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
 
       Output as JSON object.`,
       config: {
@@ -552,9 +945,17 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
                 type: Type.OBJECT,
                 properties: {
                   name: { type: Type.STRING },
-                  appearance: { type: Type.STRING }
+                  appearance: { type: Type.STRING },
+                  dressColor: { 
+                    type: Type.STRING, 
+                    description: "Specific locked clothing colors, e.g. 'Navy Blue & Crisp White' or 'Crimson Red & Charcoal Black'" 
+                  },
+                  outfit: { 
+                    type: Type.STRING, 
+                    description: "Specific locked wardrobe items, e.g. 'Bespoke navy blue blazer, crisp white button-down shirt, dark trousers, black leather shoes'" 
+                  }
                 },
-                required: ["name", "appearance"]
+                required: ["name", "appearance", "dressColor", "outfit"]
               }
             },
             environments: {
@@ -577,9 +978,340 @@ export async function generateCharacterAndStyle(script: string, baseStyle: strin
   }, 2, 1000);
 
   const parsed = JSON.parse(cleanJson(response.text));
+  const rawCharacters: any[] = parsed.characters || [];
+  const characters: CharacterReference[] = rawCharacters.map((c: any) => {
+    const extractedColor = extractDressColorFromText((c.appearance || '') + ' ' + (c.outfit || ''));
+    return {
+      name: c.name || '',
+      appearance: c.appearance || '',
+      dressColor: c.dressColor || extractedColor || 'Consistent Palette',
+      outfit: c.outfit || c.appearance || ''
+    };
+  });
+
   return {
-    characters: parsed.characters || [],
+    characters,
     environments: parsed.environments || [],
     style: parsed.style || ''
+  };
+}
+
+/**
+ * Automatically extracts the input variables needed for thumbnail and YouTube metadata from the narrative script in the script's primary language.
+ */
+export async function extractPackagingInputsFromScript(
+  script: string,
+  existingInputs?: Partial<PackagingInputs>,
+  characters?: CharacterReference[],
+  targetLanguage?: string
+): Promise<PackagingInputs> {
+  const cleanText = script.substring(0, 50000).trim();
+  if (!cleanText) {
+    return {
+      ...DEFAULT_PACKAGING_INPUTS,
+      ...existingInputs
+    };
+  }
+
+  // Determine target language if not provided or set to Auto Detect
+  let resolvedLang = targetLanguage;
+  if (!resolvedLang || resolvedLang === 'Auto Detect') {
+    if (existingInputs?.language && existingInputs.language !== 'Auto Detect') {
+      resolvedLang = existingInputs.language;
+    } else {
+      try {
+        resolvedLang = await detectLanguage(cleanText);
+      } catch {
+        resolvedLang = 'Spanish';
+      }
+    }
+  }
+
+  const existingCharNames = characters?.map(c => 
+    `"${c.name}": ${c.appearance}${c.dressColor ? ` | Locked Dress Color: ${c.dressColor}` : ''}${c.outfit ? ` | Locked Outfit: ${c.outfit}` : ''}`
+  ).join('\n') || '';
+
+  const prompt = `Carefully analyze this narrative story or screenplay excerpt:
+"""
+${cleanText}
+"""
+
+TARGET LANGUAGE: "${resolvedLang}".
+CRITICAL LANGUAGE MANDATE:
+All extracted descriptive and narrative fields (internalTitle, protagonistJob, proofObject, humiliationQuote, ceoVisualDesc, accompliceVisualDesc, protagonistVisualDesc, summary3Lines) MUST BE EXTRACTED AND WRITTEN IN ${resolvedLang} (the exact language of the narrative script)!
+
+CANONICAL CHARACTER CONSISTENCY (MANDATORY):
+Identify the canonical uppercase names of the key characters to maintain 100% consistency across the storyboard and thumbnail:
+• protagonistName: The canonical uppercase name of the mistreated underdog protagonist (e.g., MATEO, SARAH, ELENA).
+• antagonistName: The canonical uppercase name of the arrogant antagonist or partner (e.g., DIEGO, MR_HARRINGTON, VALENTINA).
+• accompliceName: The canonical uppercase name of the accomplice relative, in-law, or co-conspirator if present (e.g., DOÑA_CARMEN, PATRICIA).
+${existingCharNames ? `Existing project characters for reference:\n${existingCharNames}` : ''}
+
+Key fields to extract in ${resolvedLang}:
+1. internalTitle: Intriguing internal formula title.
+2. genre: Determine if the core power struggle is "CORPORATE", "SURVIVAL", "INFIDELITY", or "INHERITANCE".
+3. protagonistName: Exact canonical name of the protagonist.
+4. antagonistName: Exact canonical name of the primary antagonist.
+5. accompliceName: Exact canonical name of the accomplice (if applicable).
+6. protagonistJob: The humble trade or role of the protagonist in ${resolvedLang}.
+7. cityYear: Implicit or plausible city and setting year.
+8. proofObject: The physical or digital smoking-gun evidence in ${resolvedLang}.
+9. humiliationQuote: The exact or adapted most cutting, memorable insult in ${resolvedLang}.
+10. ceoVisualDesc: Realistic visual description of the antagonist in ${resolvedLang}, including their locked wardrobe and specific dress colors (e.g., bespoke navy blue tailored suit).
+11. accompliceVisualDesc: Realistic visual description of the accomplice in ${resolvedLang} (if applicable).
+12. protagonistVisualDesc: Realistic visual description of the underdog protagonist in ${resolvedLang}, including their signature wardrobe and specific clothing colors (e.g., worn olive-green jacket over faded denim).
+13. summary3Lines: Exact 3-line summary in ${resolvedLang}:
+   Line 1: The initial public humiliation or injustice.
+   Line 2: The uncovering of the devastating secret via the proof object.
+   Line 3: The impending retribution and turning tables (WITHOUT spoiling the final outcome).
+
+Respond strictly in valid JSON format.`;
+
+  const response = await callWithRetry(async () => {
+    return await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            internalTitle: { type: Type.STRING },
+            genre: { type: Type.STRING, enum: ["CORPORATE", "SURVIVAL", "INFIDELITY", "INHERITANCE"] },
+            protagonistName: { type: Type.STRING, description: "Canonical uppercase name of protagonist" },
+            antagonistName: { type: Type.STRING, description: "Canonical uppercase name of antagonist" },
+            accompliceName: { type: Type.STRING, description: "Canonical uppercase name of accomplice if present" },
+            protagonistJob: { type: Type.STRING },
+            cityYear: { type: Type.STRING },
+            proofObject: { type: Type.STRING },
+            humiliationQuote: { type: Type.STRING },
+            ceoVisualDesc: { type: Type.STRING },
+            accompliceVisualDesc: { type: Type.STRING, description: "Visual description of accomplice family member, in-law, or relative if present" },
+            protagonistVisualDesc: { type: Type.STRING },
+            summary3Lines: { type: Type.STRING }
+          },
+          required: [
+            "internalTitle", 
+            "genre", 
+            "protagonistName",
+            "antagonistName",
+            "protagonistJob", 
+            "cityYear", 
+            "proofObject", 
+            "humiliationQuote", 
+            "ceoVisualDesc", 
+            "protagonistVisualDesc", 
+            "summary3Lines"
+          ]
+        }
+      }
+    });
+  }, 2, 1000);
+
+  try {
+    const parsed = JSON.parse(cleanJson(response.text));
+    const validGenres = ["CORPORATE", "SURVIVAL", "INFIDELITY", "INHERITANCE"];
+    const resolvedGenre = validGenres.includes(parsed.genre) ? parsed.genre : 'CORPORATE';
+
+    return {
+      preset: existingInputs?.preset || 'lo-que-nadie-vio',
+      thumbnailPreset: existingInputs?.thumbnailPreset || DEFAULT_PACKAGING_INPUTS.thumbnailPreset,
+      titleDescPreset: existingInputs?.titleDescPreset || DEFAULT_PACKAGING_INPUTS.titleDescPreset,
+      language: resolvedLang,
+      internalTitle: parsed.internalTitle || existingInputs?.internalTitle || '',
+      genre: resolvedGenre,
+      protagonistName: parsed.protagonistName || existingInputs?.protagonistName || (characters && characters[0]?.name) || '',
+      antagonistName: parsed.antagonistName || existingInputs?.antagonistName || (characters && characters[1]?.name) || '',
+      accompliceName: parsed.accompliceName || existingInputs?.accompliceName || '',
+      protagonistJob: parsed.protagonistJob || existingInputs?.protagonistJob || '',
+      cityYear: parsed.cityYear || existingInputs?.cityYear || 'Metro City 2026',
+      proofObject: parsed.proofObject || existingInputs?.proofObject || '',
+      humiliationQuote: parsed.humiliationQuote || existingInputs?.humiliationQuote || '',
+      ceoVisualDesc: parsed.ceoVisualDesc || existingInputs?.ceoVisualDesc || '',
+      accompliceVisualDesc: parsed.accompliceVisualDesc || existingInputs?.accompliceVisualDesc || '',
+      protagonistVisualDesc: parsed.protagonistVisualDesc || existingInputs?.protagonistVisualDesc || '',
+      summary3Lines: parsed.summary3Lines || existingInputs?.summary3Lines || ''
+    };
+  } catch (err) {
+    console.error("Failed to parse extracted packaging inputs:", err);
+    return {
+      ...DEFAULT_PACKAGING_INPUTS,
+      language: resolvedLang,
+      ...existingInputs
+    };
+  }
+}
+
+/**
+ * Generates the master Thumbnail Image Prompt (1280x720) and YouTube Titles + Description matching the script's language and character names.
+ */
+export async function generateThumbnailAndPackaging(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  stylePrompt?: string,
+  resolvedLanguage?: string
+): Promise<PackagingResult> {
+  const presetConfig = CHANNEL_PRESETS[inputs.preset] || CHANNEL_PRESETS['lo-que-nadie-vio'];
+
+  // Resolve target language
+  let targetLang = (resolvedLanguage && resolvedLanguage !== 'Auto Detect')
+    ? resolvedLanguage
+    : (inputs.language && inputs.language !== 'Auto Detect' ? inputs.language : '');
+
+  if (!targetLang && script && script.trim()) {
+    try {
+      targetLang = await detectLanguage(script);
+    } catch {
+      targetLang = 'Spanish';
+    }
+  }
+  if (!targetLang) targetLang = 'Spanish';
+
+  const isSpanish = targetLang.toLowerCase().includes('span') || targetLang.toLowerCase().includes('españ');
+
+  const protagonistName = inputs.protagonistName?.trim() || (characters && characters[0]?.name) || 'PROTAGONIST';
+  const antagonistName = inputs.antagonistName?.trim() || (characters && characters[1]?.name) || 'ANTAGONIST';
+
+  const masterPrompt = presetConfig.buildPrompt(inputs, script, characters, targetLang);
+
+  const response = await callWithRetry(async () => {
+    return await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: masterPrompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            thumbnailPrompt: { 
+              type: Type.STRING,
+              description: `Single continuous descriptive cinematic image prompt paragraph (1280x720px, 16:9) ready to paste into Midjourney/Flux. MUST be written in ${targetLang} and MUST explicitly cite canonical character names (${protagonistName}, ${antagonistName}) for visual consistency.`
+            },
+            overlayTextSuggestion: { 
+              type: Type.STRING,
+              description: `2 to 3 impact words in all-caps in ${targetLang} (e.g. in Spanish: 'BASURA INÚTIL', 'SOLO AMIGA', 'ESTÁS DESPEDIDO'; in English: 'WORTHLESS TRASH', 'YOU ARE FIRED').`
+            },
+            titles: {
+              type: Type.OBJECT,
+              properties: {
+                variantA: { 
+                  type: Type.STRING,
+                  description: `Direct variant in ${targetLang} between 60-100 characters, no all-caps, high CTR.`
+                },
+                variantB: { 
+                  type: Type.STRING,
+                  description: `Intrigue / Question variant in ${targetLang} between 60-100 characters, no all-caps.`
+                },
+                variantC: { 
+                  type: Type.STRING,
+                  description: `Proof-object focused variant in ${targetLang} between 60-100 characters, no all-caps.`
+                }
+              },
+              required: ["variantA", "variantB", "variantC"]
+            },
+            description: {
+              type: Type.OBJECT,
+              properties: {
+                hookLine: { 
+                  type: Type.STRING,
+                  description: `Magnetic first sentence in ${targetLang} visible in YouTube preview before 'Show more'.`
+                },
+                contextParagraph: { 
+                  type: Type.STRING,
+                  description: `2-3 sentences in ${targetLang} providing context without any spoilers of the outcome.`
+                },
+                callToAction: { 
+                  type: Type.STRING,
+                  description: `${targetLang} subscribe + notification bell + opinion comment prompt.`
+                },
+                pinnedCommentQuestion: { 
+                  type: Type.STRING,
+                  description: `Controversial moral question in ${targetLang} designed to drive high comment velocity.`
+                },
+                hashtags: { 
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: `5 relevant hashtags in ${targetLang}.`
+                },
+                timestampMarkers: { 
+                  type: Type.STRING,
+                  description: `Timestamp template with [00:00] placeholders in ${targetLang}.`
+                }
+              },
+              required: [
+                "hookLine", 
+                "contextParagraph", 
+                "callToAction", 
+                "pinnedCommentQuestion", 
+                "hashtags", 
+                "timestampMarkers"
+              ]
+            }
+          },
+          required: ["thumbnailPrompt", "overlayTextSuggestion", "titles", "description"]
+        }
+      }
+    });
+  }, 2, 1200);
+
+  const parsed = JSON.parse(cleanJson(response.text));
+
+  const cleanHashtags = (parsed.description?.hashtags || (isSpanish ? [
+    "#HistoriasDeVida", 
+    "#VenganzaJusta", 
+    "#Justicia", 
+    "#DramaLaboral", 
+    "#VerdadOculta"
+  ] : [
+    "#LifeStories", 
+    "#UnderdogRevenge", 
+    "#JusticeServed", 
+    "#WorkplaceDrama", 
+    "#UntoldTruth"
+  ])).map((t: string) => t.trim().startsWith('#') ? t.trim() : `#${t.trim()}`);
+
+  const fullDescription = [
+    parsed.description?.hookLine || '',
+    '',
+    parsed.description?.contextParagraph || '',
+    '',
+    parsed.description?.callToAction || (isSpanish 
+      ? '🔔 Suscríbete al canal y activa la campanita para no perderte ningún episodio. ¿Tardó demasiado la justicia? Comparte tu opinión sincera en los comentarios.'
+      : '🔔 Subscribe to the channel and turn on notifications so you never miss an episode. Did justice take too long? Share your honest thoughts in the comments below.'),
+    '',
+    isSpanish ? '⏱️ CAPÍTULOS / MARCADORES DE TIEMPO:' : '⏱️ CHAPTER TIMESTAMPS:',
+    parsed.description?.timestampMarkers || (isSpanish 
+      ? '[00:00] Comienza el Incidente\n[01:45] La Humillación Pública\n[04:20] Descubriendo la Prueba Secreta\n[07:15] Las Tablas se Invierten'
+      : '[00:00] The Incident Begins\n[01:45] The Public Humiliation\n[04:20] Discovering the Secret Evidence\n[07:15] The Turning of the Tables'),
+    '',
+    isSpanish ? '💬 PREGUNTA DEL DÍA (Comentario Fijado):' : '💬 QUESTION OF THE DAY (Pinned Discussion):',
+    `"${parsed.description?.pinnedCommentQuestion || (isSpanish 
+      ? '¿Te habrías marchado en silencio, o habrías jugado la prueba definitiva igual que el protagonista?'
+      : 'Would you have walked away, or played the decisive evidence card just like the protagonist?')}"`,
+    '',
+    cleanHashtags.join(' ')
+  ].join('\n');
+
+  return {
+    preset: inputs.preset,
+    language: targetLang,
+    thumbnailPrompt: parsed.thumbnailPrompt || '',
+    overlayTextSuggestion: parsed.overlayTextSuggestion || '',
+    titles: {
+      variantA: parsed.titles?.variantA || '',
+      variantB: parsed.titles?.variantB || '',
+      variantC: parsed.titles?.variantC || ''
+    },
+    description: {
+      hookLine: parsed.description?.hookLine || '',
+      contextParagraph: parsed.description?.contextParagraph || '',
+      callToAction: parsed.description?.callToAction || '',
+      pinnedCommentQuestion: parsed.description?.pinnedCommentQuestion || '',
+      hashtags: cleanHashtags,
+      timestampMarkers: parsed.description?.timestampMarkers || '',
+      fullText: fullDescription
+    },
+    generatedAt: new Date().toISOString()
   };
 }
