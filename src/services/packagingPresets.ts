@@ -25,7 +25,17 @@ export interface PackagingPreset {
   ) => string;
 }
 
+export const MEXICAN_WESTERN_1930S_MASTER_STYLE = `Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail`;
+
+export const MEXICAN_WESTERN_1930S_THUMBNAIL_FORMULA = `[MASTER STYLE] + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon`;
+
 export const THUMBNAIL_PRESETS: DropdownOption[] = [
+  {
+    id: 'mexican-western-1930s',
+    name: 'Mexican Western 1930s: Rancho Confrontation (Golden Hour Standoff)',
+    badge: '1930s Western',
+    description: 'Cinematic photorealism Mexican telenovela western 1930s: Golden hour sunset, dusty rancho, protagonist mestiza woman in foreground holding proof prop with tears & defiant eyes, facing pointing/laughing rich antagonists, 8k --ar 16:9 --style raw.'
+  },
   {
     id: 'extreme-70-30',
     name: 'Extreme 70/30 Composition: Shock Close-Up & Blurred Antagonists (Flagship High-CTR)',
@@ -206,7 +216,12 @@ PRODUCTION SPECIFICATIONS
 
 PART 1 — THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
 • Formula: "${selectedThumb.name}"
-${inputs.thumbnailPreset === 'split-50-50' || !inputs.thumbnailPreset ? `
+${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+• MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
+  ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
+
+  Incorporate: Protagonist "${protagonistName}" holding decisive proof (${inputs.proofObject || 'evidence'}) with tears and defiant eyes facing "${antagonistName}" and laughing rich people pointing fingers, old Mexican rancho courtyard, golden hour sunset.
+` : inputs.thumbnailPreset === 'split-50-50' || !inputs.thumbnailPreset ? `
 • Composition: Strict 50/50 vertical split.
   - LEFT SIDE (Power & Arrogance): Modern corporate glass office overlooking city skyline, cold top-down lighting (5600K cool daylight tones). Featuring antagonist ${antagonistName} (${inputs.ceoVisualDesc}) with a realistic sneering contempt.
   - RIGHT SIDE (Humility & Retribution): Subdued realistic maintenance workspace or rain-slicked night street, warm cinematic rim lighting (3200K amber). Featuring protagonist ${protagonistName} (${inputs.protagonistVisualDesc}) gripping proof object (${inputs.proofObject}) close to chest, gazing directly forward with calm dignity.
@@ -311,6 +326,12 @@ GOLDEN PRODUCTION RULES
 ━━━━━━━━━━━━━━━━━━
 
 PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
+${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+• MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
+  ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
+
+  Incorporate: Protagonist "${protagonistName}" holding decisive proof (${inputs.proofObject || 'evidence'}) with tears and defiant eyes facing unfaithful partner "${antagonistName}" and laughing relatives pointing fingers, old Mexican rancho courtyard, golden hour sunset.
+` : `
 • Style: Photorealistic ultra high-CTR, dramatic, engineered for instant mobile click at 30cm distance.
 • MANDATORY COMPOSITION:
   1. EXTREME 70/30 COMPOSITION (NOT 50/50):
@@ -322,6 +343,7 @@ PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperC
   3. THICK RED ARROW: A prominent thick red directional arrow (2% stroke thickness) pointing from the antagonist's guilty gesture towards the giant proof object. Mandatory. Never obstructing faces.
   4. TEXT ON IMAGE: Maximum 2-3 words extracted DIRECTLY from the humiliation quote in ${targetLang} (e.g., from "${inputs.humiliationQuote}" use if Spanish "SOLO AMIGA" or "TE ATRAPÉ"; if English "JUST A FRIEND" or "CAUGHT RED HANDED"). Font: Impact Bold / Bebas Neue style. Color: Vivid bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER occupying 15% height. Optional second white line below: if Spanish "MI FAMILIA LO SABÍA" or if English "MY FAMILY KNEW" with 8px black outline.
   5. STRICTLY FORBIDDEN: More than 2 people visible in foreground, sharp background, text longer than 4 words, small face, fake plastic AI look.
+`}
 • Character Names: MUST explicitly name "${protagonistName}" and "${antagonistName}".
 • DELIVERY: Deliver as ONE continuous ${targetLang} paragraph prompt ready for text-to-image generators (Midjourney/Flux).
 
@@ -416,6 +438,12 @@ GOLDEN PRODUCTION RULES
 ━━━━━━━━━━━━━━━━━━
 
 PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
+${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+• MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
+  ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
+  
+  Incorporate: Protagonist "${protagonistName}" holding decisive proof (${inputs.proofObject || 'deed / document'}) with tears and defiant eyes facing "${antagonistName}" and wealthy relatives pointing fingers and sneering, old Mexican rancho courtyard, golden hour sunset.
+` : `
 • Style: Photorealistic ultra high-CTR, HBO Succession drama aesthetic, raw power vs righteous justice.
 • MANDATORY COMPOSITION:
   1. EXTREME 70/30 COMPOSITION (NOT 50/50):
@@ -427,6 +455,7 @@ PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperC
   3. THICK RED ARROW: A bold thick red directional arrow (2% stroke thickness) pointing directly from the antagonist's pointing hand towards the legal deed/folder in the protagonist's hands. Mandatory.
   4. TEXT ON IMAGE: 2-3 words extracted DIRECTLY from the humiliation quote in ${targetLang} (e.g., from "${inputs.humiliationQuote}" use if Spanish "¡ES MÍA!", "¡FUERA DE AQUÍ!", "ESCRITURA"; if English "IT'S MINE", "GET OUT!"). Bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER, 15% thumbnail height. Optional second white line: if Spanish "TENGO LA ESCRITURA" or if English "I HAVE THE DEED" with 8px black outline.
   5. STRICTLY FORBIDDEN: Small face, more than 2 people in focus, sharp background, text longer than 4 words, smooth plastic AI look.
+`}
 • Character Names: The prompt MUST explicitly name "${protagonistName}" and "${antagonistName}".
 • DELIVERY: Deliver as ONE continuous ${targetLang} paragraph prompt ready for image generators.
 
@@ -444,6 +473,81 @@ PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
 • Pinned Comment Question: Provocative question in ${targetLang} (e.g. if Spanish: "¿Echarías de casa a tu propia familia si demostraras legalmente que la propiedad es tuya?").
 • 5 High-CTR Hashtags: Exactly 5 hashtags in ${targetLang} (e.g. if Spanish: #mifamiliametraiciono #herencia #humillacion #justicialegal #familia).
 • Timestamp Markers: Chapter template in ${targetLang}: [00:00 - Gancho] [02:10 - La Cena Familiar] [05:30 - La Amenaza de Desalojo] [08:45 - El Hallazgo de la Escritura] [12:10 - La Venganza Legal].
+
+Return strictly valid JSON format matching the schema.
+`;
+    }
+  },
+
+  'telenovela-western-1930s': {
+    id: 'telenovela-western-1930s',
+    name: 'Telenovela Western 1930s (Rancho Drama & Betrayal)',
+    badge: 'Rancho Western',
+    channelName: 'Telenovela Western 1930s',
+    description: '1930s Mexican rancho drama formula (12-15 min videos). Centers on arrogant land-owning elite humiliating a young mestiza peasant woman, unexpected evidence/documents, and golden hour dramatic confrontation.',
+    defaultThumbnailPreset: 'mexican-western-1930s',
+    defaultTitleDescPreset: 'underdog-justice',
+    defaultGenre: 'SURVIVAL',
+    genreOptions: [
+      { 
+        id: 'SURVIVAL', 
+        label: 'Rancho & Desert Standoff (Adobe Hacienda / Dust Road)', 
+        description: 'Cracked adobe houses, wooden corrals, dry desert mountains backdrop, golden hour confrontation.' 
+      },
+      { 
+        id: 'INHERITANCE', 
+        label: 'Hacienda Land Dispute & Stolen Deed', 
+        description: 'Ancestral land dispute between hacienda patron and humble mestiza family.' 
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const selectedThumb = THUMBNAIL_PRESETS.find(p => p.id === inputs.thumbnailPreset) || THUMBNAIL_PRESETS[0];
+      const selectedTitleDesc = TITLE_DESC_PRESETS.find(p => p.id === inputs.titleDescPreset) || TITLE_DESC_PRESETS[0];
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+
+      return `
+ROLE: You are the Senior High-CTR Thumbnail Designer and YouTube Metadata Strategist for "Telenovela Western 1930s" narrative drama channels.
+Your specialty is converting dramatic Mexican rancho stories of class humiliation, arrogant landowner abuse, and emotional underdog justice into magnetic, high-CTR packaging.
+
+CRITICAL LANGUAGE REQUIREMENT (NON-NEGOTIABLE):
+All generated outputs MUST BE IN ${targetLang.toUpperCase()} (matching the narrative script):
+1. The single continuous thumbnail image prompt paragraph MUST be written in ${targetLang}.
+2. The overlay text suggestion (2 to 3 impact words) MUST be in ${targetLang}.
+3. The 3 YouTube title variants (Variant A, Variant B, Variant C) MUST be in ${targetLang}.
+4. The full YouTube description MUST be in ${targetLang}.
+
+MANDATORY CHARACTER CONSISTENCY:
+• PROTAGONIST CANONICAL NAME: "${protagonistName}"${protWardrobe}
+• ANTAGONIST CANONICAL NAME: "${antagonistName}"${antagWardrobe}
+${accompliceName ? `• ACCOMPLICE / PATRON CANONICAL NAME: "${accompliceName}"` : ''}
+
+INPUT STORY DATA:
+• Formula: "Telenovela Western 1930s"
+• Target Language: ${targetLang}
+• Internal Title: ${inputs.internalTitle || 'The Rancher Stole My Land Until I Showed the Real Title'}
+• Key Proof Object: ${inputs.proofObject || 'Ancestral land deed with official seal or heirloom document'}
+• Humiliation Quote: "${inputs.humiliationQuote || 'You have no right to this land, get out of here'}"
+• Protagonist: "${protagonistName}" (${inputs.protagonistVisualDesc || 'Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry'})
+• Antagonist: "${antagonistName}" (${inputs.ceoVisualDesc || 'Arrogant wealthy hacienda patron in tailored 1930s suit and silver-trimmed sombrero, pointing finger with cruel mockery'})
+• Accomplices: "${accompliceName || 'HACIENDA_ELITE'}" (${inputs.accompliceVisualDesc || 'Laughing rich people behind in fine 1930s clothes pointing fingers'})
+
+GOLDEN PRODUCTION RULES:
+
+PART 1 — THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
+• MANDATORY EXACT THUMBNAIL PROMPT FORMULA:
+  ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
+
+• SCENE INJECTION: Replace [PROTAGONIST ACTION + EMOTION] with ${protagonistName}'s emotional confrontation with tears streaming down dusty cheeks and defiant eyes; replace [PROP] with ${inputs.proofObject || 'ancestral deed'}; replace [ANTAGONISTS NUMBER + CLOTHES + ACTION] with ${antagonistName} and accomplices pointing fingers and laughing in fine 1930s clothes; replace [LOCATION DETAIL] with old Mexican rancho dusty courtyard; [TIME OF DAY] golden hour warm sunset.
+• Single continuous ${targetLang} paragraph prompt ready for text-to-image generators.
+
+PART 2 — YOUTUBE TITLES (3 VARIANTS) IN ${targetLang.toUpperCase()}:
+• Strategy: "${selectedTitleDesc.name}"
+• Strict Length: 60-100 characters each in ${targetLang}. Title Case or sentence case.
+• Themes: 1930s Rancho injustice, stolen land, unexpected document proof, moral retribution.
+
+PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
+• Hook Line, Context Paragraph, CTA, Pinned Question, 5 Hashtags (#western1930 #telenovela #venganza #justicia #rancho), and Chapter Timestamps.
 
 Return strictly valid JSON format matching the schema.
 `;

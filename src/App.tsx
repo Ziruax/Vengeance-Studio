@@ -31,7 +31,8 @@ import {
   RotateCcw,
   Youtube,
   Film,
-  Languages
+  Languages,
+  FileText
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { 
@@ -39,7 +40,9 @@ import {
   ProjectState, 
   ImagePrompt,
   PackagingInputs,
-  PackagingResult
+  PackagingResult,
+  DynamicPacingConfig,
+  DEFAULT_DYNAMIC_PACING
 } from './types';
 import { 
   generateImagePrompts, 
@@ -59,6 +62,8 @@ import {
   downloadFile,
   parseTimestampedScript,
   calculateBeatsCount,
+  segmentScriptWithDynamicPacing,
+  formatTimestamp,
 } from './lib/utils';
 import { saveProject, loadProject, clearProject, exportProject, importProject } from './lib/persistence';
 
@@ -80,7 +85,8 @@ const INITIAL_PROJECT_STATE: ProjectState = {
   activeTab: 'storyboard',
   packagingInputs: DEFAULT_PACKAGING_INPUTS,
   packagingResult: undefined,
-  isGeneratingPackaging: false
+  isGeneratingPackaging: false,
+  dynamicPacingConfig: DEFAULT_DYNAMIC_PACING
 };
 
 export default function App() {
@@ -107,6 +113,35 @@ export default function App() {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+  };
+
+  const loadWordTimestampedSample = () => {
+    const sample = `[00:00.00] In [00:00.35] the [00:00.60] heart [00:00.95] of [00:01.25] the [00:01.50] dry [00:01.85] Jalisco [00:02.30] valley, [00:02.80]
+[00:03.10] Maria [00:03.50] tightened [00:03.95] her [00:04.25] dusty [00:04.60] blue [00:04.90] rebozo. [00:05.40]
+[00:05.70] Before [00:06.00] her [00:06.30] stood [00:06.70] Don [00:07.05] Rodolfo [00:07.50] on [00:07.80] his [00:08.10] black [00:08.45] stallion, [00:08.90]
+[00:09.20] holding [00:09.60] the [00:09.90] forged [00:10.25] deed [00:10.60] to [00:10.90] her [00:11.20] family's [00:11.70] ancestral [00:12.20] rancho. [00:12.75]
+[00:13.20] "Your [00:13.50] father [00:13.90] owed [00:14.30] everything [00:14.80] to [00:15.10] the [00:15.40] hacienda," [00:15.90] Don [00:16.20] Rodolfo [00:16.70] sneered, [00:17.20]
+[00:17.60] his [00:17.90] silver [00:18.25] spurs [00:18.65] glinting [00:19.10] sharply [00:19.50] in [00:19.75] the [00:20.05] afternoon [00:20.60] sun. [00:21.10]
+[00:21.50] "Sign [00:21.85] this [00:22.15] surrender, [00:22.70] or [00:23.00] my [00:23.30] pistoleros [00:23.90] will [00:24.20] burn [00:24.60] the [00:24.90] crops [00:25.30] tonight." [00:25.85]
+[00:26.40] The [00:26.70] peones [00:27.10] watched [00:27.50] in [00:27.80] fearful [00:28.25] silence, [00:28.70]
+[00:29.10] knowing [00:29.50] that [00:29.80] no [00:30.10] one [00:30.40] had [00:30.70] ever [00:31.05] defied [00:31.55] the [00:31.85] master [00:32.25] of [00:32.50] Hacienda [00:33.00] del [00:33.30] Oro. [00:33.75]
+[00:34.20] But [00:34.50] Maria [00:34.90] did [00:35.20] not [00:35.50] flinch. [00:35.95]
+[00:36.40] Slowly, [00:36.90] with [00:37.20] unwavering [00:37.85] calmness, [00:38.35]
+[00:38.75] she [00:39.05] drew [00:39.40] a [00:39.70] wax-sealed [00:40.40] parchment [00:41.00] from [00:41.35] inside [00:41.75] her [00:42.05] embroidered [00:42.75] bodice. [00:43.25]
+[00:43.80] It [00:44.10] was [00:44.35] the [00:44.65] presidential [00:45.35] land [00:45.75] decree [00:46.20] bearing [00:46.70] the [00:47.00] official [00:47.50] stamp [00:47.95] of [00:48.20] the [00:48.50] supreme [00:49.05] court. [00:49.60]
+[00:50.20] For [00:50.55] thirty [00:51.05] years, [00:51.50] the [00:51.80] Rodolfo [00:52.30] dynasty [00:52.80] had [00:53.10] seized [00:53.60] the [00:53.90] land [00:54.30] of [00:54.60] humble [00:55.05] campesinos [00:55.70] through [00:56.10] terror [00:56.55] and [00:56.85] bribery, [00:57.35] forcing [00:57.85] generations [00:58.50] into [00:58.85] debt [00:59.25] slavery [00:59.75] while [01:00.10] building [01:00.60] an [01:00.85] empire [01:01.30] of [01:01.60] stolen [01:02.10] sugar [01:02.60] and [01:02.90] cattle. [01:03.45]
+[01:04.10] But [01:04.40] now, [01:04.85] the [01:05.15] federal [01:05.70] magistrates [01:06.40] had [01:06.75] finalized [01:07.45] the [01:07.75] audit, [01:08.20] revoking [01:08.80] every [01:09.25] fraudulent [01:09.95] title [01:10.40] and [01:10.75] returning [01:11.35] full [01:11.75] autonomy [01:12.45] to [01:12.75] the [01:13.05] communal [01:13.65] rancho [01:14.20] elders. [01:14.75]
+[01:15.50] The [01:15.85] patron's [01:16.45] smile [01:16.90] collapsed [01:17.50] into [01:17.85] pure [01:18.25] disbelief [01:18.90] as [01:19.25] Maria [01:19.70] spoke: [01:20.15] "The [01:20.50] land [01:20.90] belongs [01:21.45] to [01:21.75] those [01:22.15] who [01:22.45] work [01:22.85] it. [01:23.30] Your [01:23.70] reign [01:24.15] ends [01:24.60] today." [01:25.20]`;
+
+    setState(prev => ({
+      ...prev,
+      text: sample,
+      isAlreadyCleaned: true,
+      dynamicPacingConfig: {
+        ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING),
+        enabled: true
+      }
+    }));
   };
 
   // Load project on mount
@@ -167,7 +202,8 @@ export default function App() {
     state.sceneTiming,
     state.customDuration,
     state.targetBeatCount,
-    state.minBeatDuration ?? 0
+    state.minBeatDuration ?? 0,
+    state.dynamicPacingConfig
   );
 
   const handleResetSession = async () => {
@@ -289,7 +325,11 @@ export default function App() {
   };
 
   const handleGenerateStoryboard = async () => {
-    if (!state.text.trim()) return;
+    if (!state.text.trim()) {
+      setErrorDetails("Please enter or paste your script in the editor first before generating a storyboard.");
+      setCurrentStep('idle');
+      return;
+    }
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -297,13 +337,21 @@ export default function App() {
     setErrorDetails(null);
     setCurrentStep('initializing-pipeline');
     setProgress(5);
+    setState(prev => ({
+      ...prev,
+      isGenerating: true,
+      hasGeneratedPrompts: true,
+      imagePrompts: []
+    }));
 
-    const isTimestamped = state.scriptMode === 'timestamped';
+    const isDynamicPacing = !!state.dynamicPacingConfig?.enabled;
+    const isTimestamped = state.scriptMode === 'timestamped' && !isDynamicPacing;
 
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
-      const scriptTask = (state.isAlreadyCleaned || isTimestamped) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
+      const hasTimestamps = state.text.includes('[') || state.text.includes('-->') || /^\s*\d+:\d+/m.test(state.text);
+      const scriptTask = (state.isAlreadyCleaned || isTimestamped || (isDynamicPacing && hasTimestamps)) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
       const characterTask = generateCharacterAndStyle(state.text, styleToUse, state.language);
 
       const [cleanScript, charAndStyle] = await Promise.all([
@@ -328,13 +376,35 @@ export default function App() {
         state.sceneTiming,
         state.customDuration,
         state.targetBeatCount,
-        minBeatDurationToUse
+        minBeatDurationToUse,
+        state.dynamicPacingConfig
       );
 
+      const isDynamicPacingEnabled = isDynamicPacing;
       let estDuration = plannedCalc.duration;
       let initialPrompts: ImagePrompt[] = [];
+      let dynamicScenesForPipeline: any[] = [];
 
-      if (isTimestamped) {
+      if (isDynamicPacing) {
+        dynamicScenesForPipeline = segmentScriptWithDynamicPacing(
+          cleanScript,
+          state.dynamicPacingConfig!,
+          state.customDuration
+        );
+        if (dynamicScenesForPipeline.length === 0) {
+          throw new Error("Unable to segment script with Dynamic Retention Pacing. Please ensure your script contains text or timestamps.");
+        }
+        estDuration = plannedCalc.duration;
+        initialPrompts = dynamicScenesForPipeline.map((s, idx) => ({
+          id: crypto.randomUUID(),
+          timestamp: s.seconds,
+          duration: s.durationSec,
+          phase: s.phase,
+          scriptLine: s.text,
+          prompt: '',
+          status: idx < batchSizeToUse ? 'in-progress' : 'pending'
+        }));
+      } else if (isTimestamped) {
         const parsedScenes = parseTimestampedScript(cleanScript, minBeatDurationToUse);
         if (parsedScenes.length === 0) {
           throw new Error("No timestamp formats (e.g., [00:03] or 0:05) found. In Timestamped Conversion mode, please ensure each moment starts with a timestamp (like [00:00] or 0:05).");
@@ -384,7 +454,20 @@ export default function App() {
         isGenerating: true
       }));
 
-      if (isTimestamped) {
+      if (isDynamicPacing) {
+        await generateTimestampedImagePrompts(
+          dynamicScenesForPipeline,
+          characters,
+          style,
+          (p) => setProgress(20 + Math.floor(p * 0.79)),
+          environments,
+          handleBatchArrival,
+          undefined,
+          controller.signal,
+          batchSizeToUse,
+          state.language
+        );
+      } else if (isTimestamped) {
         const parsedScenes = parseTimestampedScript(cleanScript, minBeatDurationToUse);
         await generateTimestampedImagePrompts(
           parsedScenes,
@@ -434,13 +517,16 @@ export default function App() {
       if (isAbort) {
         setErrorDetails("Generation stopped by user.");
       } else {
-        console.error(error);
+        console.error("[Vengeance Studio]", error);
         let msg = "Generation Interrupted";
         try {
           const errObj = JSON.parse(error.message);
           if (errObj.error?.message) msg = errObj.error.message;
         } catch {
-          msg = error.message || msg;
+          msg = error?.message || msg;
+        }
+        if (msg.includes("503") || msg.includes("high demand") || msg.includes("UNAVAILABLE")) {
+          msg = "The AI service is experiencing temporary peak load. Please retry in a few moments or click Resume.";
         }
         setErrorDetails(msg);
       }
@@ -495,7 +581,8 @@ export default function App() {
       };
     });
 
-    const isTimestamped = state.scriptMode === 'timestamped';
+    const isDynamicPacing = !!state.dynamicPacingConfig?.enabled;
+    const isTimestamped = state.scriptMode === 'timestamped' && !isDynamicPacing;
     const scriptToUse = state.cleanScript || state.text;
     const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
 
@@ -520,7 +607,25 @@ export default function App() {
         prompt: p.prompt 
       }));
 
-      if (isTimestamped) {
+      if (state.dynamicPacingConfig?.enabled) {
+        const dynamicScenes = segmentScriptWithDynamicPacing(
+          scriptToUse,
+          state.dynamicPacingConfig,
+          state.customDuration
+        );
+        await generateTimestampedImagePrompts(
+          dynamicScenes,
+          characters,
+          style,
+          (p) => setProgress(p),
+          environments,
+          handleBatchArrival,
+          existingData,
+          controller.signal,
+          batchSizeToUse,
+          state.language
+        );
+      } else if (isTimestamped) {
         const parsedScenes = parseTimestampedScript(scriptToUse, minBeatDurationToUse);
         await generateTimestampedImagePrompts(
           parsedScenes,
@@ -604,6 +709,20 @@ export default function App() {
 
   const handleGenerate = async () => {
     handleGenerateStoryboard();
+  };
+
+  const loadSampleScript = () => {
+    const sample = `Elena pushed open the heavy oak doors of the Valderrama estate, her emerald dress rustling against the cold marble floor. 
+Across the dimly lit living room, Victor stood beside the blazing stone fireplace, swirling amber liquor in his crystal glass. 
+"You shouldn't have returned, Elena," Victor said coldly, without turning around.
+Elena held up the sealed gold envelope, her eyes flashing with defiance. "This envelope contains the truth about what happened five years ago. And tonight, everyone will know."
+Victor turned slowly, his jaw clenched in fury as the shadows flickered across his face.`;
+    setState(prev => ({
+      ...prev,
+      text: sample,
+      isAlreadyCleaned: false
+    }));
+    setErrorDetails(null);
   };
 
   const downloadPrompts = () => {
@@ -825,22 +944,33 @@ export default function App() {
 
       <main className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Left: Input Panel */}
-        <section className="w-full md:w-[40%] flex flex-col border-r border-slate-800 bg-slate-950">
-          <div className="p-6 flex flex-col flex-1 overflow-hidden">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-4">
+        <section className="w-full md:w-[42%] lg:w-[38%] flex flex-col border-r border-slate-800 bg-slate-950 h-full overflow-hidden">
+          <div className="p-5 flex flex-col flex-1 overflow-y-auto custom-scroll space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                   <Edit3 className="w-3.5 h-3.5" />
                   Script Input
                 </h2>
                 {state.durationEstimate > 0 && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600/10 border border-red-600/20 rounded-md text-red-400 font-mono text-[10px]">
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 bg-red-600/10 border border-red-600/20 rounded text-red-400 font-mono text-[10px]">
                     <Clock className="w-3 h-3" />
                     <span>~{Math.ceil(state.durationEstimate)}s</span>
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                {!state.text && (
+                  <button
+                    type="button"
+                    onClick={loadSampleScript}
+                    className="text-[10px] text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20"
+                    title="Load an example script to test storyboard generation immediately"
+                  >
+                    <FileText className="w-3 h-3" />
+                    <span>Try Sample</span>
+                  </button>
+                )}
                 {(state.text || state.imagePrompts.length > 0) && (
                   <button
                     id="clear-session-script-btn"
@@ -856,9 +986,10 @@ export default function App() {
                 <button 
                   onClick={() => setState(prev => ({ ...prev, isAlreadyCleaned: !prev.isAlreadyCleaned }))}
                   className={cn(
-                    "flex items-center gap-2 group transition-colors",
+                    "flex items-center gap-1.5 group transition-colors cursor-pointer",
                     state.isAlreadyCleaned ? "text-red-500" : "text-slate-500 hover:text-slate-400"
                   )}
+                  title="Skip AI cleaning if your script is already clean spoken narration"
                 >
                    <div className={cn(
                      "w-3.5 h-3.5 rounded border transition-all flex items-center justify-center",
@@ -871,74 +1002,360 @@ export default function App() {
               </div>
             </div>
 
-            {/* Mode Selector Tabs */}
-            <div className="grid grid-cols-2 bg-slate-900 border border-slate-800 p-1 rounded-lg mb-3">
-              <button
-                type="button"
-                onClick={() => setState(prev => ({ ...prev, scriptMode: 'standard' }))}
-                className={cn(
-                  "py-2 text-[9px] font-extrabold uppercase tracking-wider rounded transition-all cursor-pointer text-center",
-                  state.scriptMode !== 'timestamped' 
-                    ? "bg-red-600 text-white shadow-md font-black"
-                    : "text-slate-500 hover:text-slate-300"
-                )}
-              >
-                Standard (Auto Beats)
-              </button>
-              <button
-                type="button"
-                onClick={() => setState(prev => ({ ...prev, scriptMode: 'timestamped' }))}
-                className={cn(
-                  "py-2 text-[9px] font-extrabold uppercase tracking-wider rounded transition-all cursor-pointer text-center",
-                  state.scriptMode === 'timestamped'
-                    ? "bg-red-600 text-white shadow-md font-black"
-                    : "text-slate-500 hover:text-slate-300"
-                )}
-              >
-                Timestamped (1:1 Conversion)
-              </button>
-            </div>
-
-            <textarea 
-              className="flex-1 w-full card-base bg-slate-900/50 p-4 text-xs text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-none" 
-              maxLength={100000}
-              placeholder={
-                state.scriptMode === 'timestamped'
-                  ? "Enter a timestamped script here (each timestamp produces EXACTLY one visual prompt).\n\nExample:\n[00:00] First-person POV stick mom with ponytail, blue vest starts walking\n[00:01] Suddenly, a glowing red '50% DISCOUNT' tag drops in front of her\n[00:03] She gasps in surprise, body shaking with hand-drawn wobble lines"
-                  : "Paste your narrative script here..."
-              }
-              value={state.text}
-              onChange={(e) => setState(prev => ({ ...prev, text: e.target.value }))}
-            />
-            <div className="mt-2 flex justify-between items-center text-[9px] font-bold text-slate-600 uppercase tracking-widest px-1">
-              <span>{state.text.trim().split(/\s+/).filter(w => w.length > 0).length} Words</span>
-              <span className="font-mono text-amber-400 font-bold">
-                {beatCalc.beats} Planned {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
-              </span>
-              <span className={state.text.length >= 100000 ? "text-amber-500 font-bold" : ""}>
-                {state.text.length.toLocaleString()} / 100,000 Chars
-              </span>
-            </div>
-
-            {/* Dynamic Beat Status & Configuration Bar */}
-            <div className="mt-3 p-3 bg-slate-900/80 border border-slate-800 rounded-xl space-y-3">
-              {/* Live calculation banner */}
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[11px] font-semibold text-slate-200">
-                    Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+            {/* Workflow Mode Selector Tabs (Strictly Mutually Exclusive) */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Film className="w-3 h-3 text-red-400" />
+                  Pacing & Workflow Engine
+                </span>
+                {state.dynamicPacingConfig?.enabled ? (
+                  <span className="text-[9px] font-mono font-bold text-amber-400 bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-600/40">
+                    ⚡ Retention Optimizer Active
                   </span>
-                </div>
-                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/50">
-                  {state.batchSize || 50} Prompts / Batch
+                ) : state.scriptMode === 'timestamped' ? (
+                  <span className="text-[9px] font-mono font-bold text-blue-400 bg-blue-950/80 px-1.5 py-0.5 rounded border border-blue-600/40">
+                    1:1 Timestamp Mode
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-mono font-bold text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                    Fixed Timing Mode
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 bg-slate-900 border border-slate-800 p-1 rounded-xl gap-1">
+                <button
+                  type="button"
+                  onClick={() => setState(prev => ({
+                    ...prev,
+                    scriptMode: 'standard',
+                    dynamicPacingConfig: {
+                      ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING),
+                      enabled: false
+                    }
+                  }))}
+                  className={cn(
+                    "py-2 px-1 text-[9px] font-extrabold uppercase tracking-wider rounded-lg transition-all cursor-pointer text-center",
+                    !state.dynamicPacingConfig?.enabled && state.scriptMode !== 'timestamped' 
+                      ? "bg-red-600 text-white shadow-md font-black"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  Standard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setState(prev => ({
+                    ...prev,
+                    scriptMode: 'timestamped',
+                    dynamicPacingConfig: {
+                      ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING),
+                      enabled: false
+                    }
+                  }))}
+                  className={cn(
+                    "py-2 px-1 text-[9px] font-extrabold uppercase tracking-wider rounded-lg transition-all cursor-pointer text-center",
+                    !state.dynamicPacingConfig?.enabled && state.scriptMode === 'timestamped'
+                      ? "bg-red-600 text-white shadow-md font-black"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  Timestamped (1:1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setState(prev => ({
+                    ...prev,
+                    dynamicPacingConfig: {
+                      ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING),
+                      enabled: true
+                    }
+                  }))}
+                  className={cn(
+                    "py-2 px-1 text-[9px] font-extrabold uppercase tracking-wider rounded-lg transition-all cursor-pointer text-center flex items-center justify-center gap-1",
+                    state.dynamicPacingConfig?.enabled
+                      ? "bg-amber-500 text-slate-950 shadow-md font-black"
+                      : "text-amber-400 hover:text-amber-300"
+                  )}
+                >
+                  <Zap className="w-3 h-3" />
+                  <span>Dynamic Pacing</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Script Textarea (Guaranteed Room, Never Squashed) */}
+            <div className="space-y-1.5 flex flex-col">
+              <textarea 
+                className="w-full min-h-[220px] h-[250px] md:h-[270px] card-base bg-slate-900/50 p-4 text-xs text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-y" 
+                maxLength={100000}
+                placeholder={
+                  state.dynamicPacingConfig?.enabled
+                    ? "Enter narrative script or word-timestamped text here...\n\nDynamic Retention Pacing will automatically generate fast cuts for the hook window and extended scenes for the story to cut image generation costs.\n\nExample:\nMaria tightened her blue rebozo as Don Rodolfo approached..."
+                    : state.scriptMode === 'timestamped'
+                      ? "Enter a timestamped script here (each timestamp produces EXACTLY one visual prompt).\n\nExample:\n[00:00] First-person POV stick mom with ponytail, blue vest starts walking\n[00:01] Suddenly, a glowing red '50% DISCOUNT' tag drops in front of her\n[00:03] She gasps in surprise, body shaking with hand-drawn wobble lines"
+                      : "Paste your narrative script here..."
+                }
+                value={state.text}
+                onChange={(e) => setState(prev => ({ ...prev, text: e.target.value }))}
+              />
+              <div className="flex justify-between items-center text-[9px] font-bold text-slate-600 uppercase tracking-widest px-1">
+                <span>{state.text.trim().split(/\s+/).filter(w => w.length > 0).length} Words</span>
+                <span className="font-mono text-amber-400 font-bold">
+                  {beatCalc.beats} Planned {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+                </span>
+                <span className={state.text.length >= 100000 ? "text-amber-500 font-bold" : ""}>
+                  {state.text.length.toLocaleString()} / 100,000 Chars
                 </span>
               </div>
+            </div>
 
-              {state.scriptMode === 'timestamped' ? (
+            {/* Mutually Exclusive Workflow Engine Controls */}
+            {state.dynamicPacingConfig?.enabled ? (
+              /* ================= 1. DYNAMIC RETENTION PACING CONTROLS ================= */
+              <div className="p-3.5 rounded-xl border bg-gradient-to-br from-amber-950/30 via-slate-900 to-slate-900 border-amber-500/40 shadow-lg shadow-amber-950/20 space-y-3">
+                {/* Header with Switch to Standard */}
+                <div className="flex items-center justify-between pb-2 border-b border-amber-500/20">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-400">
+                      <Zap className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white tracking-wide">
+                          Dynamic Retention Pacing
+                        </span>
+                        <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          Active Engine
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 leading-tight">
+                        Fast hook cuts + extended story scenes to slash image costs.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setState(prev => ({
+                      ...prev,
+                      dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), enabled: false }
+                    }))}
+                    className="text-[10px] font-semibold text-slate-400 hover:text-amber-300 underline cursor-pointer"
+                    title="Turn off dynamic pacing and return to standard workflow"
+                  >
+                    Turn Off
+                  </button>
+                </div>
+
+                {/* Non-conflict active banner */}
+                <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-between text-[10px]">
+                  <span className="text-amber-300 font-medium">
+                    Standard fixed timing is <strong>bypassed</strong>.
+                  </span>
+                  <span className="text-amber-400 font-mono font-bold">
+                    {beatCalc.beats} Beats Planned
+                  </span>
+                </div>
+
+                {/* Phase 1: Hook Window */}
+                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-amber-500/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        Phase 1: Hook Window (First {state.dynamicPacingConfig.hookCutoffSec}s)
+                      </span>
+                    </div>
+                    <span className="text-[9px] font-mono text-amber-400/90 font-semibold">
+                      ⚡ Fast Retention Cuts
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Cutoff Until
+                      </label>
+                      <select
+                        value={state.dynamicPacingConfig.hookCutoffSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setState(prev => ({
+                            ...prev,
+                            dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), hookCutoffSec: val }
+                          }));
+                        }}
+                        className="w-full input-base px-2 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                      >
+                        <option value="30">30 sec</option>
+                        <option value="45">45 sec (Default)</option>
+                        <option value="60">1 min (60s)</option>
+                        <option value="90">1m 30s (90s)</option>
+                        <option value="105">1m 45s (105s)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Min Timing (&gt;)
+                      </label>
+                      <select
+                        value={state.dynamicPacingConfig.hookMinSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setState(prev => ({
+                            ...prev,
+                            dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), hookMinSec: val }
+                          }));
+                        }}
+                        className="w-full input-base px-2 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                      >
+                        <option value="1">&gt; 1 sec</option>
+                        <option value="2">&gt; 2 sec</option>
+                        <option value="3">&gt; 3 sec (Default)</option>
+                        <option value="4">&gt; 4 sec</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Max Timing (&lt;)
+                      </label>
+                      <select
+                        value={state.dynamicPacingConfig.hookMaxSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setState(prev => ({
+                            ...prev,
+                            dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), hookMaxSec: val }
+                          }));
+                        }}
+                        className="w-full input-base px-2 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                      >
+                        <option value="5">&lt; 5 sec (Default)</option>
+                        <option value="6">&lt; 6 sec</option>
+                        <option value="7">&lt; 7 sec</option>
+                        <option value="8">&lt; 8 sec</option>
+                        <option value="9">&lt; 9 sec</option>
+                        <option value="10">&lt; 10 sec</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Phase 2: Story Body */}
+                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-blue-500/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-400" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                        Phase 2: Remaining Video (After {state.dynamicPacingConfig.hookCutoffSec}s)
+                      </span>
+                    </div>
+                    <span className="text-[9px] font-mono text-emerald-400 font-bold">
+                      💰 Big Image Savings
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Min Timing (&gt;)
+                      </label>
+                      <select
+                        value={state.dynamicPacingConfig.bodyMinSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setState(prev => ({
+                            ...prev,
+                            dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), bodyMinSec: val }
+                          }));
+                        }}
+                        className="w-full input-base px-2 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                      >
+                        <option value="15">&gt; 15 sec</option>
+                        <option value="20">&gt; 20 sec (Default)</option>
+                        <option value="25">&gt; 25 sec</option>
+                        <option value="30">&gt; 30 sec</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Max Timing (&lt;)
+                      </label>
+                      <select
+                        value={state.dynamicPacingConfig.bodyMaxSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setState(prev => ({
+                            ...prev,
+                            dynamicPacingConfig: { ...(prev.dynamicPacingConfig || DEFAULT_DYNAMIC_PACING), bodyMaxSec: val }
+                          }));
+                        }}
+                        className="w-full input-base px-2 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                      >
+                        <option value="30">&lt; 30 sec</option>
+                        <option value="40">&lt; 40 sec</option>
+                        <option value="50">&lt; 50 sec (Default)</option>
+                        <option value="60">&lt; 60 sec</option>
+                        <option value="75">&lt; 75 sec</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Batch Size & Live Cost Savings */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-amber-400" /> Batch:
+                    </label>
+                    <select
+                      value={state.batchSize || 50}
+                      onChange={(e) => setState(prev => ({ ...prev, batchSize: parseInt(e.target.value, 10) }))}
+                      className="input-base px-2 py-1 rounded-md text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                    >
+                      <option value="50">50 / Batch</option>
+                      <option value="25">25 / Batch</option>
+                      <option value="15">15 / Batch</option>
+                    </select>
+                  </div>
+
+                  <div className="p-1.5 px-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/40 text-[11px] font-mono font-bold text-emerald-300">
+                    ⚡ {beatCalc.hookBeats ?? 0} Hook + 🎬 {beatCalc.bodyBeats ?? 0} Story • ~{beatCalc.savingsPercent ?? 0}% Saved
+                  </div>
+                </div>
+
+                {/* Word-by-Word Timestamp Sample Button */}
+                <div className="pt-1 flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-800/60">
+                  <span>Supports word timestamps or plain text</span>
+                  <button
+                    type="button"
+                    onClick={loadWordTimestampedSample}
+                    className="text-amber-400 hover:text-amber-300 font-semibold underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3" /> Load Word-Timestamped Sample
+                  </button>
+                </div>
+              </div>
+            ) : state.scriptMode === 'timestamped' ? (
+              /* ================= 2. TIMESTAMPED WORKFLOW CONTROLS ================= */
+              <div className="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                    <span className="text-[11px] font-semibold text-slate-200">
+                      Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded border border-blue-800/50">
+                    {state.batchSize || 50} Prompts / Batch
+                  </span>
+                </div>
+
                 <div className="space-y-3 pt-0.5">
                   <div className="grid grid-cols-2 gap-3">
-                    {/* Timestamp Preservation / Merging Option */}
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <Timer className="w-3 h-3 text-red-400" />
@@ -949,13 +1366,12 @@ export default function App() {
                         onChange={(e) => setState(prev => ({ ...prev, minBeatDuration: parseInt(e.target.value, 10) }))}
                         className="w-full input-base px-2.5 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700"
                       >
-                        <option value="0">Preserve All (1:1 Exact Match, No Merging)</option>
+                        <option value="0">Preserve All (1:1 Exact Match)</option>
                         <option value="2">Merge scenes &lt; 2s</option>
                         <option value="3">Merge scenes &lt; 3s (Voiceover Pacing)</option>
                       </select>
                     </div>
 
-                    {/* Batch Size Selector */}
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <Zap className="w-3 h-3 text-amber-400" />
@@ -966,7 +1382,7 @@ export default function App() {
                         onChange={(e) => setState(prev => ({ ...prev, batchSize: parseInt(e.target.value, 10) }))}
                         className="w-full input-base px-2.5 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
                       >
-                        <option value="50">50 Prompts / Batch (Single Batch)</option>
+                        <option value="50">50 Prompts / Batch</option>
                         <option value="25">25 Prompts / Batch</option>
                         <option value="15">15 Prompts / Batch</option>
                       </select>
@@ -979,7 +1395,22 @@ export default function App() {
                       : `Scenes shorter than ${state.minBeatDuration} seconds are smoothly merged with the next timestamp for audio pacing.`}
                   </p>
                 </div>
-              ) : (
+              </div>
+            ) : (
+              /* ================= 3. STANDARD WORKFLOW CONTROLS ================= */
+              <div className="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[11px] font-semibold text-slate-200">
+                      Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/50">
+                    {state.batchSize || 50} Prompts / Batch
+                  </span>
+                </div>
+
                 <div className="space-y-3 pt-0.5">
                   {/* Target Beat Presets */}
                   <div className="space-y-1.5">
@@ -1103,8 +1534,8 @@ export default function App() {
                     </div>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -1138,6 +1569,9 @@ export default function App() {
                   value={state.imageStyle}
                   onChange={(e) => setState(prev => ({ ...prev, imageStyle: e.target.value as ImageStyle }))}
                 >
+                  <option value={ImageStyle.MEXICAN_WESTERN_1930S}>🌵 Mexican Telenovela Western 1930s</option>
+                  <option value={ImageStyle.FACELESS_SILHOUETTE}>👤 Faceless Silhouette (Mexican Interior)</option>
+                  <option value={ImageStyle.FINANCE_SKETCHNOTE}>📓 Finance Sketchnote</option>
                   <option value={ImageStyle.TELENOVELA_DRAMA}>🎭 Telenovela Drama Illustration</option>
                   <option value={ImageStyle.QALB_NOOR}>🔒 QALB NOOR (LOCKED)</option>
                   <option value={ImageStyle.NOIR_90S}>90s Mystery Noir</option>
@@ -1197,29 +1631,53 @@ export default function App() {
               )}
 
               <button 
+                id="generate-storyboard-btn"
                 onClick={state.isGenerating ? stopGeneration : handleGenerateStoryboard}
-                disabled={!state.isGenerating && !state.text}
                 className={cn(
                   "px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg cursor-pointer",
                   state.isGenerating 
                     ? "bg-slate-800 text-red-400 hover:bg-slate-700 border border-red-500/30" 
-                    : "bg-red-600 hover:bg-red-700 text-white"
+                    : !state.text.trim()
+                      ? "bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 hover:text-white"
+                      : "bg-red-600 hover:bg-red-700 text-white"
                 )}
               >
                 {state.isGenerating ? (
                   <>
-                    <Square className="w-3 h-3 fill-current text-red-400" />
+                    <Loader2 className="w-3.5 h-3.5 text-red-400 animate-spin" />
                     <span>Stop Generation</span>
                   </>
                 ) : (
                   <>
                     <Zap className="w-3.5 h-3.5 fill-current" />
-                    <span>{hasIncomplete ? `Restart All (${beatCalc.beats} Beats)` : `Generate Storyboard (${beatCalc.beats} Beats)`}</span>
+                    <span>
+                      {hasIncomplete 
+                        ? `Restart All (${beatCalc.beats} Beats)` 
+                        : beatCalc.beats > 0 
+                          ? `Generate Storyboard (${beatCalc.beats} Beats)` 
+                          : 'Generate Storyboard'}
+                    </span>
                   </>
                 )}
               </button>
             </div>
           </div>
+
+          {/* Banner notification for error / validation details */}
+          {errorDetails && !state.isGenerating && (
+            <div className="mx-6 mt-3 p-3 rounded-lg bg-red-950/40 border border-red-800/60 flex items-start justify-between gap-3 text-red-300 text-xs">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                <span className="leading-relaxed">{errorDetails}</span>
+              </div>
+              <button 
+                onClick={() => setErrorDetails(null)} 
+                className="text-red-400 hover:text-white text-[10px] font-bold uppercase cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {/* Results List */}
           <div className="flex-1 overflow-y-auto custom-scroll p-6">
@@ -1484,11 +1942,22 @@ export default function App() {
                             className="card-base p-5 hover:bg-slate-900/80 transition-colors border-slate-800"
                           >
                              <div className="flex justify-between items-center mb-3">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-[10px] font-bold text-red-500 uppercase">Beat {idx + 1}</span>
                                   <span className="flex items-center gap-1 text-[9px] font-mono font-semibold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/40">
                                     <CheckCircle2 className="w-3 h-3" /> Ready
                                   </span>
+                                  {p.phase && (
+                                    <span className={cn(
+                                      "text-[9px] font-mono font-semibold px-2 py-0.5 rounded border flex items-center gap-1",
+                                      p.phase === 'hook' 
+                                        ? "text-amber-300 bg-amber-950/60 border-amber-600/40" 
+                                        : "text-blue-300 bg-blue-950/60 border-blue-600/40"
+                                    )}>
+                                      {p.phase === 'hook' ? '⚡ Hook Cut' : '🎬 Story Scene'}
+                                      {p.duration ? ` (${p.duration}s)` : ''}
+                                    </span>
+                                  )}
                                   {idx > 0 && (
                                     <span className="text-[9px] text-emerald-400/80 font-mono flex items-center gap-1 bg-emerald-950/30 px-1.5 py-0.5 rounded border border-emerald-900/40">
                                       ↳ Continues from Beat {idx}
@@ -1496,7 +1965,9 @@ export default function App() {
                                   )}
                                 </div>
                                 <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-mono text-slate-500">{p.timestamp}s</span>
+                                  <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                    {p.timestamp}s
+                                  </span>
                                   <button
                                     onClick={() => copyPrompt(p.id, p.prompt)}
                                     className="text-[10px] font-mono text-slate-400 hover:text-white transition-colors flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 cursor-pointer"
@@ -1540,11 +2011,20 @@ export default function App() {
                             className="p-5 rounded-xl border border-amber-500/40 bg-amber-950/10 shadow-lg shadow-amber-950/20 space-y-3"
                           >
                             <div className="flex justify-between items-center">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-[10px] font-bold text-amber-400 uppercase">Beat {idx + 1}</span>
                                 <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-500/40 animate-pulse">
                                   <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-400" /> In Progress...
                                 </span>
+                                {p.phase && (
+                                  <span className={cn(
+                                    "text-[9px] font-mono font-semibold px-2 py-0.5 rounded border",
+                                    p.phase === 'hook' ? "text-amber-300 bg-amber-950/60 border-amber-600/40" : "text-blue-300 bg-blue-950/60 border-blue-600/40"
+                                  )}>
+                                    {p.phase === 'hook' ? '⚡ Hook Cut' : '🎬 Story Scene'}
+                                    {p.duration ? ` (${p.duration}s)` : ''}
+                                  </span>
+                                )}
                                 {idx > 0 && (
                                   <span className="text-[9px] text-slate-500 font-mono">
                                     ↳ Synchronizing with Beat {idx}
@@ -1611,11 +2091,20 @@ export default function App() {
                           className="p-4 rounded-xl border border-slate-800/60 bg-slate-900/30 opacity-60 space-y-2"
                         >
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2.5 flex-wrap">
                               <span className="text-[10px] font-bold text-slate-500 uppercase">Beat {idx + 1}</span>
                               <span className="flex items-center gap-1 text-[9px] font-mono text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-medium">
                                 <Clock className="w-2.5 h-2.5" /> Queued
                               </span>
+                              {p.phase && (
+                                <span className={cn(
+                                  "text-[9px] font-mono font-semibold px-2 py-0.5 rounded border",
+                                  p.phase === 'hook' ? "text-amber-400/80 bg-amber-950/40 border-amber-800/30" : "text-blue-400/80 bg-blue-950/40 border-blue-800/30"
+                                )}>
+                                  {p.phase === 'hook' ? '⚡ Hook Cut' : '🎬 Story Scene'}
+                                  {p.duration ? ` (${p.duration}s)` : ''}
+                                </span>
+                              )}
                               <span className="text-[10px] text-slate-600 font-mono italic">
                                 Awaiting pipeline sequence...
                               </span>

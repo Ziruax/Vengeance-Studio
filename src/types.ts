@@ -4,7 +4,10 @@
  */
 
 export enum ImageStyle {
+  MEXICAN_WESTERN_1930S = 'mexican-western-1930s',
+  FACELESS_SILHOUETTE = 'faceless-silhouette',
   TELENOVELA_DRAMA = 'telenovela-drama',
+  FINANCE_SKETCHNOTE = 'finance-sketchnote',
   CINEMATIC = 'cinematic',
   NOIR = 'noir',
   GRITTY = 'gritty',
@@ -34,7 +37,27 @@ export interface ImagePrompt {
   prompt: string;
   scriptLine?: string;
   status?: 'pending' | 'in-progress' | 'completed' | 'error';
+  duration?: number;
+  phase?: 'hook' | 'body';
 }
+
+export interface DynamicPacingConfig {
+  enabled: boolean;
+  hookCutoffSec: number; // 30, 45, 60 (1m), 90 (1.5m) (default 45s)
+  hookMinSec: number;    // 1, 2, 3 (default 3s)
+  hookMaxSec: number;    // 5, 6, 7, 8, 9, 10 (default 5s)
+  bodyMinSec: number;    // 15, 20, 25, 30 (default 20s)
+  bodyMaxSec: number;    // 30, 40, 50, 60, 70 (default 50s)
+}
+
+export const DEFAULT_DYNAMIC_PACING: DynamicPacingConfig = {
+  enabled: false,
+  hookCutoffSec: 45,
+  hookMinSec: 3,
+  hookMaxSec: 5,
+  bodyMinSec: 20,
+  bodyMaxSec: 50,
+};
 
 export interface CharacterReference {
   name: string;
@@ -114,4 +137,5 @@ export interface ProjectState {
   packagingInputs?: PackagingInputs;
   packagingResult?: PackagingResult;
   isGeneratingPackaging?: boolean;
+  dynamicPacingConfig?: DynamicPacingConfig;
 }

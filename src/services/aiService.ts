@@ -4,9 +4,49 @@ import { CHANNEL_PRESETS, DEFAULT_PACKAGING_INPUTS } from "./packagingPresets";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
 
-export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_MODEL = "gemini-2.5-flash";
+export const BACKUP_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.8-flash"];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Robust generateContent caller with automatic model fallback for 503 / 429 capacity spikes.
+ */
+export async function generateContentWithFallback(
+  params: Parameters<typeof ai.models.generateContent>[0]
+) {
+  const modelsToTry = [
+    params.model || GEMINI_MODEL,
+    ...BACKUP_MODELS
+  ];
+  const uniqueModels = Array.from(new Set(modelsToTry));
+  let lastError: any;
+
+  for (let i = 0; i < uniqueModels.length; i++) {
+    const candidate = uniqueModels[i];
+    try {
+      return await ai.models.generateContent({
+        ...params,
+        model: candidate
+      });
+    } catch (err: any) {
+      lastError = err;
+      const errMsg = err?.message || String(err);
+      const isCapacityError = 
+        errMsg.includes("503") || 
+        errMsg.includes("high demand") || 
+        errMsg.includes("UNAVAILABLE") || 
+        errMsg.includes("429") || 
+        errMsg.includes("RESOURCE_EXHAUSTED");
+
+      console.warn(`[Vengeance Studio AI] Model ${candidate} failed (capacity=${isCapacityError}):`, errMsg);
+      if (!isCapacityError && i === uniqueModels.length - 1) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
 
 /**
  * Robust retry handler with exponential backoff.
@@ -33,7 +73,10 @@ async function callWithRetry<T>(
   throw lastError;
 }
 
-const STYLE_DEFINITIONS: Record<string, string> = {
+export const STYLE_DEFINITIONS: Record<string, string> = {
+  'mexican-western-1930s': 'Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail',
+  'faceless-silhouette': 'in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed',
+  'finance-sketchnote': 'Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [YOUR ACTION e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[YOUR TEXT e.g. BROKE BEFORE MONTH END?!]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k',
   'telenovela-drama': 'emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo',
   'noir-90s': '1990s crime documentary noir, 35mm film photograph with authentic film grain, high-contrast desaturated color grading, wet rain-slicked asphalt, heavy mist, moody street lamps, atmospheric silhouettes and obscuring shadows, realistic gritty urban environments (rainy city alleyways, dim interrogation rooms, motel corridors), wide cinematic framing and top-down evidence angles, grounded tactile realism.',
   'stickman': 'High-end 2D hand-drawn stickman animation production keyframe. Clean, bold ink outlines with expressive stylized stick figures (circular heads, clean stick limbs, dynamic postures). VIBRANT COLOR ACCENTS: Standout vibrant colors for key character accessories (e.g. blue vest, red cap, green tie, colorful backpack) and focal props. FULL CONTEXTUAL 2D BACKGROUND ENVIRONMENT: Every scene features a complete, highly stylized 2D hand-drawn animated background directly matching the narrative setting (e.g., illustrated 2D kitchen with counters, cupboards and sink; detailed 2D office cubicle with glowing computer screens; 2D street with storefronts, sidewalk and street lamps; classroom with blackboard and desks) with clear spatial perspective, floor planes, and atmospheric room lighting. Dynamic animation motion lines and expressive visual beats. Clean vector cell-shading aesthetic.',
@@ -57,7 +100,10 @@ const STYLE_DEFINITIONS: Record<string, string> = {
   'minimalist': 'Sophisticated modern architectural minimalism, clean geometry, intentional negative space framing, natural architectural materials (raw concrete, blonde oak, linen), soft indirect natural daylight, carefully curated contextual environment props.'
 };
 
-const NEGATIVE_CONSTRAINTS: Record<string, string> = {
+export const NEGATIVE_CONSTRAINTS: Record<string, string> = {
+  'mexican-western-1930s': 'No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin, no cartoon, no illustration, no filter',
+  'faceless-silhouette': 'no face, no frontal face, no clear eyes, no sexy, no lingerie, no explicit content, no US mansion, no modern luxury, no watermark, no text, no distorted hands, no extra fingers',
+  'finance-sketchnote': 'no girl, no female features, no bun, no photorealistic, no other colors except black and mint green #A8E5A0',
   'telenovela-drama': 'photorealistic, 3d render, real photo, flat lighting, plastic skin, deformed faces, blurry, watermark, bad anatomy',
   'noir-90s': 'clear faces, direct eye contact, identifiable features, recognizable people, bright cheerful colors, flat lighting, empty void, white background',
   'stickman': 'photorealistic human faces, realistic 3D human anatomy, photographic textures, complex 3D rendering, blurry chaotic artifacts, empty blank void',
@@ -65,18 +111,84 @@ const NEGATIVE_CONSTRAINTS: Record<string, string> = {
   'general': 'blurry, low quality, deformed anatomy, bad proportions, watermark, text labels, logo, blank empty background, missing environment, flat lighting'
 };
 
+export const STYLE_METADATA: Record<string, {
+  name: string;
+  formula: string;
+  negative: string;
+  settings?: string;
+  slots?: { name: string; pct: string; desc: string }[];
+  thumbnailFormula?: string;
+}> = {
+  'finance-sketchnote': {
+    name: 'Finance Sketchnote',
+    formula: 'Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [YOUR ACTION e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[YOUR TEXT e.g. BROKE BEFORE MONTH END?!]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k',
+    negative: 'no girl, no female features, no bun, no photorealistic, no other colors except black and mint green #A8E5A0',
+    settings: '16:9 or 9:16, 4k, Fineliner pen on lined notebook paper, Mint green #A8E5A0 accent only',
+    thumbnailFormula: 'Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [DRAMATIC FINANCIAL ACTION], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[THUMBNAIL HEADLINE]" with green highlighter behind, small doodle icons coins, wallet, calendar around, cute educational, 4k --ar 16:9'
+  },
+  'mexican-western-1930s': {
+    name: 'Mexican Telenovela Western 1930s',
+    formula: 'Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail',
+    negative: 'No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin, no cartoon, no illustration, no filter',
+    settings: '8k, 85mm lens, shallow depth of field, golden hour sunset, 16:9',
+    thumbnailFormula: '[MASTER STYLE] + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon'
+  },
+  'faceless-silhouette': {
+    name: 'Faceless Silhouette',
+    formula: '[SCENE] in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed',
+    negative: 'no face, no frontal face, no clear eyes, no sexy, no lingerie, no explicit content, no US mansion, no modern luxury, no watermark, no text, no distorted hands, no extra fingers',
+    settings: 'Aspect 16:9, PhotoReal ON, Alchemy ON, Guidance 7-8',
+    slots: [
+      { name: 'Slot A - Semi-Silhouette', pct: '50%', desc: 'woman sitting on edge of bed holding glowing phone, morning light from window, back view' },
+      { name: 'Slot B - Full Silhouette', pct: '20%', desc: 'silhouette black shape of woman standing in front of large window at night, city lights bokeh outside, sad posture (hook & peak moments)' },
+      { name: 'Slot C - Object / Hands', pct: '30%', desc: 'close up of hands holding smartphone on wooden table, hotel receipt next to it, Talavera pottery in background (proof & discovery)' }
+    ]
+  }
+};
+
 export const VOICES = []; // Keep empty or remove if not used elsewhere, but many components might rely on export
 
-function cleanJson(text: string): string {
+export function cleanJson(text?: string | null): string {
+  if (!text || typeof text !== 'string') return '';
   return text.replace(/```json\n?|```/g, '').trim();
+}
+
+/**
+ * Safely extracts textual content from a Google Gen AI response object across all sdk versions.
+ */
+export function getResponseText(response: any): string {
+  if (!response) return '';
+  if (typeof response.text === 'string' && response.text.trim()) {
+    return response.text.trim();
+  }
+  if (response.candidates && Array.isArray(response.candidates) && response.candidates.length > 0) {
+    for (const candidate of response.candidates) {
+      if (candidate.content && Array.isArray(candidate.content.parts)) {
+        const textParts = candidate.content.parts
+          .map((p: any) => (p && typeof p.text === 'string' && !p.thought) ? p.text : '')
+          .filter(Boolean)
+          .join('');
+        if (textParts.trim()) return textParts.trim();
+
+        const allText = candidate.content.parts
+          .map((p: any) => (p && typeof p.text === 'string') ? p.text : '')
+          .filter(Boolean)
+          .join('');
+        if (allText.trim()) return allText.trim();
+      }
+    }
+  }
+  return '';
 }
 
 /**
  * Robustly parses a potentially truncated JSON array of objects.
  * Essential for very long narrations where the model might hit output limits.
  */
-function safeParseJsonArray(text: string): any[] {
+function safeParseJsonArray(text?: string | null): any[] {
+  if (!text || typeof text !== 'string') return [];
   const cleaned = cleanJson(text);
+  if (!cleaned) return [];
   try {
     return JSON.parse(cleaned);
   } catch (e) {
@@ -125,6 +237,9 @@ function createFallbackPrompt(
   outfit?: string
 ): string {
   const isSpanish = targetLanguage?.toLowerCase().includes('span') || targetLanguage?.toLowerCase().includes('españ');
+  const isMexicanWestern = style === 'mexican-western-1930s';
+  const isFacelessSilhouette = style === 'faceless-silhouette';
+  const isFinanceSketchnote = style === 'finance-sketchnote';
   const isQalbNoor = style === 'qalb-noor';
   const isStickman = style === 'stickman';
   const isTelenovela = style === 'telenovela-drama';
@@ -169,6 +284,54 @@ function createFallbackPrompt(
   const cameraPerspectives = isSpanish ? cameraPerspectivesEs : cameraPerspectivesEn;
   const shotFraming = cameraPerspectives[beatIndex % cameraPerspectives.length];
 
+  if (isMexicanWestern) {
+    const cleanSnippet = (text || '').replace(/[#*"\n\r]+/g, ' ').trim().slice(0, 120);
+    const sceneAction = `${shotFraming}.${continuityClause}${envClause} ${charClause ? charClause + ' ' : ''}Action: ${cleanSnippet}`;
+    return `Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. SCENE: ${sceneAction.trim()}. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail`;
+  }
+
+  if (isFacelessSilhouette) {
+    // 3 REUSABLE SLOTS:
+    // Slot B - FULL SILHOUETTE (20% for hook & peak moments): beatIndex % 5 === 0
+    // Slot C - OBJECT / HANDS (30% for proof & revelations): beatIndex % 5 === 2 || beatIndex % 5 === 4
+    // Slot A - SEMI-SILHOUETTE (50% of video): beatIndex % 5 === 1 || beatIndex % 5 === 3
+    const slotMod = beatIndex % 5;
+    const charLabel = characterName ? characterName.toUpperCase() : (isSpanish ? 'mujer' : 'woman');
+    const cleanSnippet = (text || '').replace(/[#*"\n\r]+/g, ' ').trim().slice(0, 100);
+    
+    let scene = '';
+    if (slotMod === 0) {
+      // Slot B: Full Silhouette (20% for hook & emotional climax)
+      scene = cleanSnippet 
+        ? (isSpanish 
+            ? `silueta negra de ${charLabel} de pie frente a una gran ventana en la noche, luces de la ciudad desenfocadas afuera, postura triste, momento: ${cleanSnippet}` 
+            : `silhouette black shape of ${charLabel} standing in front of large window at night, city lights bokeh outside, sad posture, moment: ${cleanSnippet}`)
+        : (isSpanish
+            ? `silueta negra de ${charLabel} de pie frente a una gran ventana en la noche, luces de la ciudad desenfocadas afuera, postura triste`
+            : `silhouette black shape of ${charLabel} standing in front of large window at night, city lights bokeh outside, sad posture`);
+    } else if (slotMod === 2 || slotMod === 4) {
+      // Slot C: Object / Hands (30% for proof & evidence)
+      scene = cleanSnippet
+        ? (isSpanish
+            ? `primer plano de manos sosteniendo smartphone sobre mesa de madera, prueba decisiva (${cleanSnippet}) al lado, cerámica de Talavera al fondo`
+            : `close up of hands holding smartphone on wooden table, hotel receipt or evidence (${cleanSnippet}) next to it, Talavera pottery in background`)
+        : (isSpanish
+            ? `primer plano de manos sosteniendo smartphone sobre mesa de madera, recibo de hotel al lado, cerámica de Talavera al fondo`
+            : `close up of hands holding smartphone on wooden table, hotel receipt next to it, Talavera pottery in background`);
+    } else {
+      // Slot A: Semi-Silhouette (50% of video)
+      scene = cleanSnippet
+        ? (isSpanish
+            ? `${charLabel} sentada al borde de la cama sosteniendo teléfono brillante, luz de la mañana por la ventana, vista trasera, momento: ${cleanSnippet}`
+            : `${charLabel} sitting on edge of bed holding glowing phone, morning light from window, back view, moment: ${cleanSnippet}`)
+        : (isSpanish
+            ? `${charLabel} sentada al borde de la cama sosteniendo teléfono brillante, luz de la mañana por la ventana, vista trasera`
+            : `${charLabel} sitting on edge of bed holding glowing phone, morning light from window, back view`);
+    }
+
+    return `${scene} in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed`;
+  }
+
   if (isTelenovela) {
     const scenePrefix = `${shotFraming}.${continuityClause}${envClause} ${charClause ? charClause + ' ' : ''}Narrative moment: ${text}`;
     return `${scenePrefix.trim()}, emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo`;
@@ -179,6 +342,15 @@ function createFallbackPrompt(
       return `Ilustración de geometría sagrada minimalista, pintura digital suave, degradados de luz cálida, líneas doradas finas, ${shotFraming}.${continuityClause}${envClause} Silueta humana elegante y sin rostro con túnica con capucha en postura reflexiva: ${text}.${charClause} En el centro del pecho, un orbe de corazón radiante pulsa con suaves rayos de luz volumétrica dorada. Fondo en azul medianoche (#0B1D3A) y arena cálida (#E8DCC4) con tenues patrones geométricos islámicos de estrellas de 8 puntas al 10% de opacidad. Pequeña luna creciente dorada en el centro inferior, sin rasgos faciales, relación de aspecto 16:9, estilo meditativo espiritual.`;
     }
     return `Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, ${shotFraming}.${continuityClause}${envClause} An elegant faceless human silhouette in a flowing hooded thobe in reflective posture: ${text}.${charClause} In the center of the chest, a radiant heart orb pulses with soft golden volumetric light rays into the surroundings. The background features a deep midnight blue (#0B1D3A) and warm sand (#E8DCC4) gradient wash adorned with faint 10% opacity Islamic 8-pointed star geometric patterns and soft spiritual archway outlines. Tiny gold crescent moon in bottom center, glowing heart light in chest, no doodle lines, no human facial features, 16:9 aspect ratio, meditative Islamic psychology style.`;
+  }
+
+  if (isFinanceSketchnote) {
+    const cleanSnippet = (text || '').replace(/[#*"\n\r]+/g, ' ').trim();
+    const words = cleanSnippet.split(/\s+/).filter(Boolean);
+    const shortText = words.slice(0, 5).join(' ').toUpperCase();
+    const boldText = shortText ? `${shortText}?!` : 'FINANCIAL GOALS?!';
+    const actionSnippet = cleanSnippet || 'sitting at desk writing budget with calculator';
+    return `Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: ${shotFraming}.${continuityClause} ${actionSnippet}, mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[${boldText}]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k`;
   }
 
   if (isStickman) {
@@ -246,7 +418,7 @@ function deduplicateAndEnforceFidelity(
 export async function detectLanguage(text: string): Promise<string> {
   try {
     const response = await callWithRetry(async () => {
-      return await ai.models.generateContent({
+      return await generateContentWithFallback({
         model: GEMINI_MODEL,
         contents: `Identify the primary language of this text. Return ONLY the name of the language (e.g., 'English', 'Spanish', 'French', 'Japanese', 'Hindi').
         
@@ -255,7 +427,8 @@ export async function detectLanguage(text: string): Promise<string> {
       });
     }, 1, 1000);
 
-    const lang = response.text.trim();
+    const raw = getResponseText(response);
+    const lang = raw.trim();
     return lang || 'English';
   } catch (error) {
     console.warn("Language detection failed, falling back to English", error);
@@ -266,7 +439,7 @@ export async function detectLanguage(text: string): Promise<string> {
 export async function extractSpokenScript(rawText: string) {
   try {
     const response = await callWithRetry(async () => {
-      return await ai.models.generateContent({
+      return await generateContentWithFallback({
         model: GEMINI_MODEL,
         contents: `You are a script editor. Your only job is to strip out technical production metadata while preserving EVERY SINGLE WORD of the narrative text.
 
@@ -289,7 +462,8 @@ export async function extractSpokenScript(rawText: string) {
       });
     }, 2, 1000);
 
-    const cleaned = response.text.trim().replace(/[*_#]/g, ''); // Extra safety to strip Markdown characters
+    const raw = getResponseText(response);
+    const cleaned = raw.trim().replace(/[*_#]/g, ''); // Extra safety to strip Markdown characters
     
     // Safety check: If the AI output is suspiciously short (common failure mode of 'summarization'), 
     // we use a regex-based cleaning that is safer.
@@ -393,6 +567,9 @@ export async function generateImagePrompts(
     ? environments.map(e => `"${e.name.toUpperCase()}"`).join(', ')
     : 'None';
 
+  const isMexicanWestern = style === 'mexican-western-1930s';
+  const isFacelessSilhouette = style === 'faceless-silhouette';
+  const isFinanceSketchnote = style === 'finance-sketchnote';
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
   const isTelenovela = style === 'telenovela-drama';
@@ -435,7 +612,7 @@ export async function generateImagePrompts(
     try {
       const batchResults = await callWithRetry(async () => {
         if (signal?.aborted) throw new Error("Aborted");
-        const response = await ai.models.generateContent({
+        const response = await generateContentWithFallback({
           model: GEMINI_MODEL,
           contents: `Full Narrative Content (Context Only): "${script.substring(0, 100000)}". 
           
@@ -511,10 +688,30 @@ THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK U
           2. Character Presence & Wardrobe: Exact canonical names in ALL CAPS with signature clothing colors and items.
           3. Continuing Action & Emotion: Exact posture and physical progression from the previous beat, specifically illustrating the script line.
           4. Camera Framing & Lighting: Shot angle (wide, medium, close-up), lens, and lighting mood.
-          ${isTelenovela ? `5. TELENOVELA DRAMA MANDATORY PROMPT FORMULA:
+          ${isMexicanWestern ? `5. MEXICAN TELENOVELA WESTERN 1930s (MANDATORY EXACT MASTER STYLE & SCENE FORMULA):
+             Every single prompt MUST strictly follow this exact user formula:
+             Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. SCENE: [Specific action and dramatic confrontation matching the script moment, showing character names and emotions]. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail` : isFacelessSilhouette ? `5. FACELESS SILHOUETTE (MANDATORY EXACT FORMULA & 3 REUSABLE SLOTS):
+             Every single prompt MUST strictly follow this exact user formula:
+             [SCENE] in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed
+
+             DISTRIBUTE THE 3 REUSABLE SLOTS PRECISELY ACROSS THIS BATCH:
+             - SLOT A - SEMI-SILHOUETTE (50% of video):
+               [SCENE] = woman sitting on edge of bed holding glowing phone, morning light from window, back view (or subject viewed from behind / three-quarters, back view, faceless, morning light)
+             - SLOT B - FULL SILHOUETTE (20% for hook & peak moments):
+               [SCENE] = silhouette black shape of woman standing in front of large window at night, city lights bokeh outside, sad posture (or silhouette black shape in doorway / against backlighting)
+             - SLOT C - OBJECT / HANDS (30% for proof & revelations):
+               [SCENE] = close up of hands holding smartphone on wooden table, hotel receipt next to it, Talavera pottery in background (or close up of ring / documents / keys on wooden table)
+
+             NEGATIVE CONSTRAINTS (MANDATORY):
+             no face, no frontal face, no clear eyes, no sexy, no lingerie, no explicit content, no US mansion, no modern luxury, no watermark, no text, no distorted hands, no extra fingers
+
+             SETTINGS: Aspect 16:9, PhotoReal ON, Alchemy ON, Guidance 7-8` : isFinanceSketchnote ? `5. FINANCE SKETCHNOTE (MANDATORY EXACT MASTER STYLE & SCENE FORMULA):
+             Every single prompt MUST strictly follow this exact user formula:
+             Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [SPECIFIC ACTION illustrating script line e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank / checking credit bill], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[SHORT PUNCHY PHRASE OR TITLE RELATING TO THIS BEAT IN ALL CAPS]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k
+             NEGATIVE CONSTRAINTS (MANDATORY): no girl, no female features, no bun, no photorealistic, no other colors except black and mint green #A8E5A0` : isTelenovela ? `5. TELENOVELA DRAMA MANDATORY PROMPT FORMULA:
              Every single prompt MUST strictly follow this exact user formula:
              [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `5. Qalb Noor Specifics: Minimalist sacred geometry, faceless silhouette in hooded thobe, glowing heart light in chest, midnight blue / warm sand wash with 10% opacity 8-pointed stars, tiny gold crescent in bottom center.` : isStickman ? `5. Stickman Specifics: High-end 2D hand-drawn stickman animation, bold ink outlines, vibrant color-blocked accessories, detailed 2D illustrated background environment with perspective floor lines and room props, dynamic wobble lines, 9:16 portrait format.` : `5. Cinematic Specifics: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
-          - NO TEXT: Strictly NO letters or numbers in the visuals.
+          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
@@ -661,6 +858,9 @@ export async function generateTimestampedImagePrompts(
     ? environments.map(e => `"${e.name.toUpperCase()}"`).join(', ')
     : 'None';
 
+  const isMexicanWestern = style === 'mexican-western-1930s';
+  const isFacelessSilhouette = style === 'faceless-silhouette';
+  const isFinanceSketchnote = style === 'finance-sketchnote';
   const isStickman = style === 'stickman';
   const isQalbNoor = style === 'qalb-noor';
   const isTelenovela = style === 'telenovela-drama';
@@ -700,7 +900,7 @@ export async function generateTimestampedImagePrompts(
     try {
       const batchResults = await callWithRetry(async () => {
         if (signal?.aborted) throw new Error("Aborted");
-        const response = await ai.models.generateContent({
+        const response = await generateContentWithFallback({
           model: GEMINI_MODEL,
           contents: `Full Storyboard Conversion Request.
           
@@ -782,8 +982,27 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
           4. CAMERA & COMPOSITION:
              - Specify shot type (e.g., cinematic wide establishing shot, medium shot, dramatic close-up, first-person POV, over-the-shoulder), camera angle (eye-level, low angle, Dutch tilt), and depth of field.
           5. ARTISTIC MEDIUM & STYLE DETAILS:
-              ${isTelenovela ? `- Telenovela Drama Illustration (MANDATORY FORMULA): Every single prompt MUST strictly follow this exact user formula: [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
-          - NO TEXT: Strictly NO letters or numbers in the visuals.
+               ${isMexicanWestern ? `- Mexican Telenovela Western 1930s (MANDATORY EXACT MASTER STYLE & SCENE FORMULA):
+                 Every single prompt MUST strictly follow this exact user formula:
+                 Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. SCENE: [Specific action and dramatic confrontation matching the script moment, showing character names and emotions]. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail` : isFacelessSilhouette ? `- Faceless Silhouette (MANDATORY EXACT FORMULA & 3 REUSABLE SLOTS):
+                 Every single prompt MUST strictly follow this exact user formula:
+                 [SCENE] in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed
+
+                 DISTRIBUTE THE 3 REUSABLE SLOTS PRECISELY ACROSS THIS BATCH:
+                 - SLOT A - SEMI-SILHOUETTE (50% of video):
+                   [SCENE] = woman sitting on edge of bed holding glowing phone, morning light from window, back view (or subject viewed from behind / three-quarters, back view, faceless, morning light)
+                 - SLOT B - FULL SILHOUETTE (20% for hook & peak moments):
+                   [SCENE] = silhouette black shape of woman standing in front of large window at night, city lights bokeh outside, sad posture (or silhouette black shape in doorway / against backlighting)
+                 - SLOT C - OBJECT / HANDS (30% for proof & revelations):
+                   [SCENE] = close up of hands holding smartphone on wooden table, hotel receipt next to it, Talavera pottery in background (or close up of ring / documents / keys on wooden table)
+
+                 NEGATIVE CONSTRAINTS (MANDATORY):
+                 no face, no frontal face, no clear eyes, no sexy, no lingerie, no explicit content, no US mansion, no modern luxury, no watermark, no text, no distorted hands, no extra fingers
+                 SETTINGS: Aspect 16:9, PhotoReal ON, Alchemy ON, Guidance 7-8` : isFinanceSketchnote ? `5. FINANCE SKETCHNOTE (MANDATORY EXACT MASTER STYLE & SCENE FORMULA):
+              Every single prompt MUST strictly follow this exact user formula:
+              Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [SPECIFIC ACTION illustrating script line e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank / checking credit bill], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[SHORT PUNCHY PHRASE OR TITLE RELATING TO THIS BEAT IN ALL CAPS]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k
+              NEGATIVE CONSTRAINTS (MANDATORY): no girl, no female features, no bun, no photorealistic, no other colors except black and mint green #A8E5A0` : isTelenovela ? `- Telenovela Drama Illustration (MANDATORY FORMULA): Every single prompt MUST strictly follow this exact user formula: [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
+          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
@@ -883,9 +1102,12 @@ export async function generateCharacterAndStyle(
   environments: { name: string; visualDetails: string }[];
   style: string;
 }> {
+  const isMexicanWestern = baseStyle === 'mexican-western-1930s';
+  const isFacelessSilhouette = baseStyle === 'faceless-silhouette';
   const isStickman = baseStyle === 'stickman';
   const isQalbNoor = baseStyle === 'qalb-noor';
   const isTelenovela = baseStyle === 'telenovela-drama';
+  const isFinanceSketchnote = baseStyle === 'finance-sketchnote';
 
   let resolvedLang = (language && language !== 'Auto Detect') ? language.trim() : '';
   if (!resolvedLang && script && script.trim()) {
@@ -898,7 +1120,7 @@ export async function generateCharacterAndStyle(
   if (!resolvedLang) resolvedLang = 'English';
 
   const response = await callWithRetry(async () => {
-    return await ai.models.generateContent({
+    return await generateContentWithFallback({
       model: GEMINI_MODEL,
       contents: `You are the Lead Concept Artist, Visual Director, and Production Bible Architect.
       Analyze this narrative script thoroughly: "${script.substring(0, 100000)}". 
@@ -914,16 +1136,18 @@ export async function generateCharacterAndStyle(
         * For first-person narratives ("I woke up...", "I walked outside...", "my mother told me..."), name the narrator explicitly (e.g. "PROTAGONIST_LEO" or their story name) and provide their character profile.
         * If a character is unnamed in the text (e.g. "an old beggar", "a young boy"), give them a distinct, fixed uppercase name (e.g. "OLD_BEGGAR", "BOY_TIM") so prompts can call them consistently.
         * For Stickman style: Name them clearly by role or accessory (e.g. "STICK_MOM", "STICK_BOY", "STICK_BOSS").
+        * For Finance Sketchnote style: Name the recurring mascot "STICK_FIGURE_MASCOT" (gender-neutral stick figure with backwards baseball cap and hoodie, dot eyes, stick legs).
         * For Qalb Noor style: Use spiritual archetypes (e.g. "THE_SEEKER", "THE_GUIDE").
       - MANDATORY LOCKED DRESS COLOR & OUTFIT SPECIFICATION (CRITICAL CONTINUITY MANDATE):
         * For EVERY character, you MUST define an authoritative, locked outfit with SPECIFIC, UNAMBIGUOUS DRESS & CLOTHING COLORS (e.g., dressColor: "Navy Blue & Crisp White" or "Crimson Red & Charcoal Black").
         * Specify outfit: Exact garments and clothing pieces (e.g. "Tailored navy-blue blazer over crisp white shirt, dark tailored trousers, and polished black shoes").
         * This exact dress color and clothing combination is MANDATORY so AI image generators (Midjourney, Flux, SDXL) will never randomly swap clothing colors between beats!
-        * ${isTelenovela ? `TELENOVELA DRAMA: Expressive faces with dramatic emotional features (tears, furrowed brows, shock, confrontational scowls), semi-realistic digital painting with watercolor and oil blend texture. Specify contemporary stylish clothing with vivid locked dress colors and detailed fabric textures.` : isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
+        * ${isMexicanWestern ? `MEXICAN TELENOVELA WESTERN 1930s: Protagonist is ALWAYS the same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. Antagonists/supporting cast: Authentic 1930s Mexican rancho characters (hacienda patrons in tailored suits/charro attire, ranch hands in dusty work clothes, older matriarchs in rebozos).` : isFacelessSilhouette ? `FACELESS SILHOUETTE: Faceless subjects. Describe hair color/style viewed strictly from behind, body posture/silhouette, and locked wardrobe/dress color from back view or hands. STRICTLY NO frontal faces, no facial features, no eyes. All characters are viewed from behind, as full black silhouettes, or through their hands.` : isTelenovela ? `TELENOVELA DRAMA: Expressive faces with dramatic emotional features (tears, furrowed brows, shock, confrontational scowls), semi-realistic digital painting with watercolor and oil blend texture. Specify contemporary stylish clothing with vivid locked dress colors and detailed fabric textures.` : isFinanceSketchnote ? `FINANCE SKETCHNOTE: Recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, drawn with black 0.5mm fineliner pen wobbly hand-drawn lines. Consistent neutral character identical in every scene. Locked wardrobe: hoodie, backwards baseball cap, mint green highlighter #A8E5A0 accents only.` : isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
       - STRICT PROHIBITION: FORBIDDEN from using names or likenesses of real celebrities.
 
       TASK 2: MASTER SCENE ENVIRONMENTS (BACKGROUND SYNCHRONIZATION BLUEPRINT)
-      Identify EVERY distinct location or setting where action occurs in the narrative (e.g., "SARAH_KITCHEN", "RAINY_DOWNTOWN_AVENUE", "POLICE_INTERROGATION_ROOM", "COZY_BEDROOM").
+      Identify EVERY distinct location or setting where action occurs in the narrative (e.g., "SALA_ESTAR", "COCINA", "RECAMARA", "COMEDOR").
+      ${isMexicanWestern ? `CRITICAL MANDATE: Environments MUST be authentic 1930s Mexican rancho settings (old adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background, sun-baked courtyards, rustic haciendas, candlelit adobe rooms). Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. Earthy palette only: dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky.` : isFacelessSilhouette ? `CRITICAL MANDATE: Environments MUST be authentic small Mexican middle-class house interiors (sala, cocina, recámara, comedor with warm natural light, wooden table, Talavera pottery, plaster walls, authentic Mexican domestic touches). STRICTLY FORBIDDEN from generating US luxury mansions or modern luxury interiors!` : isFinanceSketchnote ? `CRITICAL MANDATE: Environments MUST be off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, surrounded by small doodle icons (coins, wallet, calendar, piggy bank, calculator, bills, arrows).` : ''}
       For each location, create an exhaustive, authoritative visual blueprint with fixed architecture, materials, and permanent props:
       - Name: Clean uppercase identifier (e.g., "SARAH_KITCHEN", "RAINY_AVENUE").
       - Visual Details: Exhaustive description of room layout, walls (materials, colors, wallpapers), flooring, ceiling, permanent furniture pieces (tables, counters, chairs), window positions, permanent props, and lighting source/angle (e.g. "Warm suburban kitchen with pale sage-green shaker cabinets, white subway tile backsplash, dark walnut butcher-block counter, stainless steel sink under left-side double-hung window with warm morning sunlight casting window-frame shadows onto black-and-white checkered linoleum floor").
@@ -931,7 +1155,21 @@ export async function generateCharacterAndStyle(
 
       TASK 3: MASTER ARTISTIC & CINEMATOGRAPHY BLUEPRINT
       Create a technical layout and styling specification tailored to the narrative's soul:
-      - ${isTelenovela ? `TELENOVELA DRAMA SPECIFICATIONS: Semi-realistic digital painting with watercolor and oil blend texture, soft cinematic lighting (warm interior lamp contrasting with blue evening window light), highly expressive faces, modern home interior, detailed brush texture, dramatic mood, 16:9 aspect ratio, --no photorealistic, no 3d render, no real photo.` : isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
+      - ${isMexicanWestern ? `MEXICAN TELENOVELA WESTERN 1930s SPECIFICATIONS:
+        * Master Style: Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter.
+        * Lighting: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light.
+        * Color Palette: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade.
+        * Environment: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background.
+        * Camera: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred.
+        * Character Base (Same for all videos): Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry.
+        * Negative Constraints: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin.` : isFacelessSilhouette ? `FACELESS SILHOUETTE SPECIFICATIONS:
+        * Mandatory Master Prompt Formula: [SCENE] in small mexican middle class house interior, faceless, no face visible, back view or hands only, photorealistic, cinematic lighting, natural light, shallow depth of field, 16:9, moody, Canon EOS R5, highly detailed.
+        * Negative Constraints: no face, no frontal face, no clear eyes, no sexy, no lingerie, no explicit content, no US mansion, no modern luxury, no watermark, no text, no distorted hands, no extra fingers.
+        * Settings: Aspect 16:9, PhotoReal ON, Alchemy ON, Guidance 7-8.
+        * 3 Reusable Slots: Slot A - Semi-Silhouette (50% of video), Slot B - Full Silhouette (20% for hooks & peak moments), Slot C - Object / Hands (30% for proof & revelations).` : isTelenovela ? `TELENOVELA DRAMA SPECIFICATIONS: Semi-realistic digital painting with watercolor and oil blend texture, soft cinematic lighting (warm interior lamp contrasting with blue evening window light), highly expressive faces, modern home interior, detailed brush texture, dramatic mood, 16:9 aspect ratio, --no photorealistic, no 3d render, no real photo.` : isFinanceSketchnote ? `FINANCE SKETCHNOTE SPECIFICATIONS:
+        * Master Style: Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [SPECIFIC ACTION], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[PUNCHY PHRASE]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k.
+        * Negative Constraints: no girl, no female features, no bun, no photorealistic, no other colors except black and mint green #A8E5A0.
+        * Settings: 16:9 or 9:16 aspect ratio, black 0.5mm fineliner pen on off-white lined notebook paper, mint green highlighter #A8E5A0 accent only.` : isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
 
       Output as JSON object.`,
       config: {
@@ -977,8 +1215,24 @@ export async function generateCharacterAndStyle(
     });
   }, 2, 1000);
 
-  const parsed = JSON.parse(cleanJson(response.text));
-  const rawCharacters: any[] = parsed.characters || [];
+  const rawText = getResponseText(response);
+  let parsed: any = {};
+  if (rawText) {
+    try {
+      parsed = JSON.parse(cleanJson(rawText));
+    } catch {
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          parsed = JSON.parse(match[0]);
+        } catch {
+          parsed = {};
+        }
+      }
+    }
+  }
+
+  const rawCharacters: any[] = Array.isArray(parsed?.characters) ? parsed.characters : [];
   const characters: CharacterReference[] = rawCharacters.map((c: any) => {
     const extractedColor = extractDressColorFromText((c.appearance || '') + ' ' + (c.outfit || ''));
     return {
@@ -991,8 +1245,8 @@ export async function generateCharacterAndStyle(
 
   return {
     characters,
-    environments: parsed.environments || [],
-    style: parsed.style || ''
+    environments: Array.isArray(parsed?.environments) ? parsed.environments : [],
+    style: parsed?.style || ''
   };
 }
 
@@ -1068,7 +1322,7 @@ Key fields to extract in ${resolvedLang}:
 Respond strictly in valid JSON format.`;
 
   const response = await callWithRetry(async () => {
-    return await ai.models.generateContent({
+    return await generateContentWithFallback({
       model: GEMINI_MODEL,
       contents: prompt,
       config: {
@@ -1109,28 +1363,43 @@ Respond strictly in valid JSON format.`;
   }, 2, 1000);
 
   try {
-    const parsed = JSON.parse(cleanJson(response.text));
+    const rawText = getResponseText(response);
+    let parsed: any = {};
+    if (rawText) {
+      try {
+        parsed = JSON.parse(cleanJson(rawText));
+      } catch {
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (match) {
+          try {
+            parsed = JSON.parse(match[0]);
+          } catch {
+            parsed = {};
+          }
+        }
+      }
+    }
     const validGenres = ["CORPORATE", "SURVIVAL", "INFIDELITY", "INHERITANCE"];
-    const resolvedGenre = validGenres.includes(parsed.genre) ? parsed.genre : 'CORPORATE';
+    const resolvedGenre = validGenres.includes(parsed?.genre) ? parsed.genre : 'CORPORATE';
 
     return {
       preset: existingInputs?.preset || 'lo-que-nadie-vio',
       thumbnailPreset: existingInputs?.thumbnailPreset || DEFAULT_PACKAGING_INPUTS.thumbnailPreset,
       titleDescPreset: existingInputs?.titleDescPreset || DEFAULT_PACKAGING_INPUTS.titleDescPreset,
       language: resolvedLang,
-      internalTitle: parsed.internalTitle || existingInputs?.internalTitle || '',
+      internalTitle: parsed?.internalTitle || existingInputs?.internalTitle || '',
       genre: resolvedGenre,
-      protagonistName: parsed.protagonistName || existingInputs?.protagonistName || (characters && characters[0]?.name) || '',
-      antagonistName: parsed.antagonistName || existingInputs?.antagonistName || (characters && characters[1]?.name) || '',
-      accompliceName: parsed.accompliceName || existingInputs?.accompliceName || '',
-      protagonistJob: parsed.protagonistJob || existingInputs?.protagonistJob || '',
-      cityYear: parsed.cityYear || existingInputs?.cityYear || 'Metro City 2026',
-      proofObject: parsed.proofObject || existingInputs?.proofObject || '',
-      humiliationQuote: parsed.humiliationQuote || existingInputs?.humiliationQuote || '',
-      ceoVisualDesc: parsed.ceoVisualDesc || existingInputs?.ceoVisualDesc || '',
-      accompliceVisualDesc: parsed.accompliceVisualDesc || existingInputs?.accompliceVisualDesc || '',
-      protagonistVisualDesc: parsed.protagonistVisualDesc || existingInputs?.protagonistVisualDesc || '',
-      summary3Lines: parsed.summary3Lines || existingInputs?.summary3Lines || ''
+      protagonistName: parsed?.protagonistName || existingInputs?.protagonistName || (characters && characters[0]?.name) || '',
+      antagonistName: parsed?.antagonistName || existingInputs?.antagonistName || (characters && characters[1]?.name) || '',
+      accompliceName: parsed?.accompliceName || existingInputs?.accompliceName || '',
+      protagonistJob: parsed?.protagonistJob || existingInputs?.protagonistJob || '',
+      cityYear: parsed?.cityYear || existingInputs?.cityYear || 'Metro City 2026',
+      proofObject: parsed?.proofObject || existingInputs?.proofObject || '',
+      humiliationQuote: parsed?.humiliationQuote || existingInputs?.humiliationQuote || '',
+      ceoVisualDesc: parsed?.ceoVisualDesc || existingInputs?.ceoVisualDesc || '',
+      accompliceVisualDesc: parsed?.accompliceVisualDesc || existingInputs?.accompliceVisualDesc || '',
+      protagonistVisualDesc: parsed?.protagonistVisualDesc || existingInputs?.protagonistVisualDesc || '',
+      summary3Lines: parsed?.summary3Lines || existingInputs?.summary3Lines || ''
     };
   } catch (err) {
     console.error("Failed to parse extracted packaging inputs:", err);
@@ -1176,7 +1445,7 @@ export async function generateThumbnailAndPackaging(
   const masterPrompt = presetConfig.buildPrompt(inputs, script, characters, targetLang);
 
   const response = await callWithRetry(async () => {
-    return await ai.models.generateContent({
+    return await generateContentWithFallback({
       model: GEMINI_MODEL,
       contents: masterPrompt,
       config: {
@@ -1255,9 +1524,30 @@ export async function generateThumbnailAndPackaging(
     });
   }, 2, 1200);
 
-  const parsed = JSON.parse(cleanJson(response.text));
+  const rawText = getResponseText(response);
+  let parsed: any = null;
 
-  const cleanHashtags = (parsed.description?.hashtags || (isSpanish ? [
+  if (rawText) {
+    try {
+      parsed = JSON.parse(cleanJson(rawText));
+    } catch {
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          parsed = JSON.parse(jsonMatch[0]);
+        } catch {
+          parsed = null;
+        }
+      }
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    console.warn("Generating high-quality fallback packaging metadata.");
+    parsed = {};
+  }
+
+  const defaultHashtags = isSpanish ? [
     "#HistoriasDeVida", 
     "#VenganzaJusta", 
     "#Justicia", 
@@ -1269,47 +1559,98 @@ export async function generateThumbnailAndPackaging(
     "#JusticeServed", 
     "#WorkplaceDrama", 
     "#UntoldTruth"
-  ])).map((t: string) => t.trim().startsWith('#') ? t.trim() : `#${t.trim()}`);
+  ];
+
+  const rawHashtags = Array.isArray(parsed?.description?.hashtags) 
+    ? parsed.description.hashtags 
+    : defaultHashtags;
+
+  const cleanHashtags = rawHashtags
+    .filter((t: any) => t && typeof t === 'string')
+    .map((t: string) => {
+      const trimmed = t.trim();
+      return trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+    });
+
+  const isMexicanWesternThumb = inputs.thumbnailPreset === 'mexican-western-1930s';
+  const fallbackThumbnailPrompt = isMexicanWesternThumb
+    ? `Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. FOREGROUND: Protagonist ${protagonistName} holding decisive proof (${inputs.proofObject || 'viejo pagaré o carta arrugada'}). BACKGROUND: Antagonist ${antagonistName} with arrogant confrontational scowl. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail`
+    : isSpanish
+    ? `Una toma cinematográfica fija de película de 35 mm (1280x720, 16:9), iluminación dramática de alto contraste. En el primer plano, el protagonista ${protagonistName} (${inputs.protagonistVisualDesc || 'persona humilde y digna'}) sosteniendo la prueba decisiva (${inputs.proofObject || 'documento secreto'}) con calma y determinación. Al fondo, el antagonista ${antagonistName} (${inputs.ceoVisualDesc || 'figura arrogante de poder'}) con gesto de sorpresa y derrota. Atmósfera realista, texturas de piel detalladas, sin aspecto plástico artificial.`
+    : `A cinematic 35mm film still (1280x720, 16:9), dramatic high-contrast lighting. In the foreground, protagonist ${protagonistName} (${inputs.protagonistVisualDesc || 'dignified underdog'}) firmly holding decisive evidence (${inputs.proofObject || 'secret document'}) with calm determination. In the background, antagonist ${antagonistName} (${inputs.ceoVisualDesc || 'arrogant executive'}) with expression of shock and defeat. Photorealistic atmosphere, detailed skin textures, no plastic look.`;
+
+  const fallbackOverlay = (inputs.humiliationQuote || (isSpanish ? 'BASURA INÚTIL' : 'WORTHLESS TRASH'))
+    .replace(/[^\w\sÁÉÍÓÚáéíóúñÑ]/g, '')
+    .split(/\s+/)
+    .slice(0, 3)
+    .join(' ')
+    .toUpperCase();
+
+  const fallbackTitles = {
+    variantA: isSpanish
+      ? `${antagonistName} humilló públicamente a ${protagonistName}, pero la prueba secreta lo cambió todo`
+      : `${antagonistName} publicly humiliated ${protagonistName}, but the secret evidence changed everything`,
+    variantB: isSpanish
+      ? `¿Qué secreto descubrió ${protagonistName} para voltear la jugada contra ${antagonistName}?`
+      : `What shocking secret did ${protagonistName} uncover to turn the tables on ${antagonistName}?`,
+    variantC: isSpanish
+      ? `Esta prueba decisiva (${inputs.proofObject || 'prueba'}) destrozó la farsa de ${antagonistName}`
+      : `This decisive proof (${inputs.proofObject || 'evidence'}) shattered ${antagonistName}'s facade`
+  };
+
+  const hookLine = parsed?.description?.hookLine || (isSpanish
+    ? `Cuando ${antagonistName} creyó tener el control absoluto, nunca imaginó que ${protagonistName} guardaba la prueba definitiva.`
+    : `When ${antagonistName} thought they had total control, they never imagined ${protagonistName} held the decisive proof.`);
+
+  const contextParagraph = parsed?.description?.contextParagraph || (inputs.summary3Lines || (isSpanish
+    ? `Una historia de injusticia, poder desmedido y la inevitable caída de quienes se creen intocables.`
+    : `A dramatic story of injustice, unchecked power, and the inevitable downfall of those who believed they were untouchable.`));
+
+  const callToAction = parsed?.description?.callToAction || (isSpanish 
+    ? '🔔 Suscríbete al canal y activa la campanita para no perderte ningún episodio. ¿Tardó demasiado la justicia? Comparte tu opinión sincera en los comentarios.'
+    : '🔔 Subscribe to the channel and turn on notifications so you never miss an episode. Did justice take too long? Share your honest thoughts in the comments below.');
+
+  const timestampMarkers = parsed?.description?.timestampMarkers || (isSpanish 
+    ? '[00:00] Comienza el Incidente\n[01:45] La Humillación Pública\n[04:20] Descubriendo la Prueba Secreta\n[07:15] Las Tablas se Invierten'
+    : '[00:00] The Incident Begins\n[01:45] The Public Humiliation\n[04:20] Discovering the Secret Evidence\n[07:15] The Turning of the Tables');
+
+  const pinnedCommentQuestion = parsed?.description?.pinnedCommentQuestion || (isSpanish 
+    ? '¿Te habrías marchado en silencio, o habrías jugado la prueba definitiva igual que el protagonista?'
+    : 'Would you have walked away, or played the decisive evidence card just like the protagonist?');
 
   const fullDescription = [
-    parsed.description?.hookLine || '',
+    hookLine,
     '',
-    parsed.description?.contextParagraph || '',
+    contextParagraph,
     '',
-    parsed.description?.callToAction || (isSpanish 
-      ? '🔔 Suscríbete al canal y activa la campanita para no perderte ningún episodio. ¿Tardó demasiado la justicia? Comparte tu opinión sincera en los comentarios.'
-      : '🔔 Subscribe to the channel and turn on notifications so you never miss an episode. Did justice take too long? Share your honest thoughts in the comments below.'),
+    callToAction,
     '',
     isSpanish ? '⏱️ CAPÍTULOS / MARCADORES DE TIEMPO:' : '⏱️ CHAPTER TIMESTAMPS:',
-    parsed.description?.timestampMarkers || (isSpanish 
-      ? '[00:00] Comienza el Incidente\n[01:45] La Humillación Pública\n[04:20] Descubriendo la Prueba Secreta\n[07:15] Las Tablas se Invierten'
-      : '[00:00] The Incident Begins\n[01:45] The Public Humiliation\n[04:20] Discovering the Secret Evidence\n[07:15] The Turning of the Tables'),
+    timestampMarkers,
     '',
     isSpanish ? '💬 PREGUNTA DEL DÍA (Comentario Fijado):' : '💬 QUESTION OF THE DAY (Pinned Discussion):',
-    `"${parsed.description?.pinnedCommentQuestion || (isSpanish 
-      ? '¿Te habrías marchado en silencio, o habrías jugado la prueba definitiva igual que el protagonista?'
-      : 'Would you have walked away, or played the decisive evidence card just like the protagonist?')}"`,
+    `"${pinnedCommentQuestion}"`,
     '',
-    cleanHashtags.join(' ')
+    (cleanHashtags.length > 0 ? cleanHashtags : defaultHashtags).join(' ')
   ].join('\n');
 
   return {
     preset: inputs.preset,
     language: targetLang,
-    thumbnailPrompt: parsed.thumbnailPrompt || '',
-    overlayTextSuggestion: parsed.overlayTextSuggestion || '',
+    thumbnailPrompt: parsed?.thumbnailPrompt || fallbackThumbnailPrompt,
+    overlayTextSuggestion: parsed?.overlayTextSuggestion || fallbackOverlay,
     titles: {
-      variantA: parsed.titles?.variantA || '',
-      variantB: parsed.titles?.variantB || '',
-      variantC: parsed.titles?.variantC || ''
+      variantA: parsed?.titles?.variantA || fallbackTitles.variantA,
+      variantB: parsed?.titles?.variantB || fallbackTitles.variantB,
+      variantC: parsed?.titles?.variantC || fallbackTitles.variantC
     },
     description: {
-      hookLine: parsed.description?.hookLine || '',
-      contextParagraph: parsed.description?.contextParagraph || '',
-      callToAction: parsed.description?.callToAction || '',
-      pinnedCommentQuestion: parsed.description?.pinnedCommentQuestion || '',
-      hashtags: cleanHashtags,
-      timestampMarkers: parsed.description?.timestampMarkers || '',
+      hookLine,
+      contextParagraph,
+      callToAction,
+      pinnedCommentQuestion,
+      hashtags: cleanHashtags.length > 0 ? cleanHashtags : defaultHashtags,
+      timestampMarkers,
       fullText: fullDescription
     },
     generatedAt: new Date().toISOString()

@@ -129,7 +129,7 @@ ${inputs.summary3Lines}
     const url = URL.createObjectURL(blob);
     downloadFile(
       url,
-      `youtube_packaging_${(inputs.internalTitle || 'story').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase()}.txt`
+      `youtube_packaging_${String(inputs?.internalTitle || 'story').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase()}.txt`
     );
     URL.revokeObjectURL(url);
   };
