@@ -29,7 +29,160 @@ export const MEXICAN_WESTERN_1930S_MASTER_STYLE = `Cinematic photorealism, Mexic
 
 export const MEXICAN_WESTERN_1930S_THUMBNAIL_FORMULA = `[MASTER STYLE] + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon`;
 
+export const MASTER_V7_NIGHT_LSHAPE_THUMBNAIL_FORMULA = `Photorealistic YouTube thumbnail 1280x720 16:9 NIGHT, foreground left 30% main woman [main_woman_DYNAMIC - NIGHT VERSION - black/dark elegant version] arms crossed confident calm sharp focus, background right 70% [background_scene_TURNING_POINT - NIGHT VERSION] bokeh blurred. Top right 3 circles IN L-SHAPE CLUSTER: Circle1 at x=72% y=8% diameter 14% [circle_1_SCRIPT_SCENE], Circle2 at x=88% y=8% diameter 14% [circle_2_SCRIPT_SCENE], Circle3 at x=88% y=30% diameter 14% [circle_3_SCRIPT_SCENE], all white border 5px. Thick red curved arrow #FF0000 18px from 80%/32% to 68%/58% pointing to background turning point. Text ON IMAGE tight left stack: white 3%/4% w58% 52pt #FFFFFF Anton Bold '[setup_white_REWRITTEN]', cyan 3%/26% w42% 68pt #00E5FF Extra Bold '[villain_quote_cyan_REWRITTEN]', pink cursive 3%/48% w30% 42pt #FF7EB8 -6deg handwritten '[hero_reaction_pink_REWRITTEN]', yellow box 3%/66% w34% #FFEB00 black 34pt Bold '[twist_yellow_REWRITTEN]', red box 3%/84% w38% #E30613 white 36pt caps Bold '[payoff_red_REWRITTEN]'. Photorealistic, 8k --ar 16:9`;
+
+export const JUSTICE_STAMP_IDEOGRAM_TEMPLATE = `16:9 YouTube thumbnail, 1280x720, pure black background #050505, right side 40% close-up serious strong woman age 35-42 dark hair black t-shirt dramatic Rembrandt lighting looking left, left side 60% stacked left-aligned text: top small white Montserrat Bold 42pt "[SETUP]", middle HUGE cyan #00D1FF Anton 110pt heavy 14px black stroke distressed texture all caps "[INSULT]", bottom distressed red stamp rectangle #E30613 rotated -5deg with yellow paint splatter and thick border, yellow bold text #FFD400 Montserrat Black 68pt all caps inside "[PAYOFF]", high contrast, ultra sharp, photorealistic, storytelling podcast thumbnail style -- no white background, no smile, no clutter`;
+
+export const LONG_TEXT_STORY_WALL_TEMPLATE = `16:9 YouTube thumbnail, 1280x720, pure black background, left side 70% filled edge to edge with 8-10 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 58pt, tight line spacing 75%, heavy 12px black stroke on all text, text colors as specified: [LINES_SPECIFICATION], bottom two lines inside solid yellow and red highlight bars, right side 30% close-up serious woman age 38 black shirt dramatic side lighting looking at text, photorealistic, high CTR long text storytelling thumbnail style like Velvet Exit`;
+
+export const UNIVERSAL_RETENTION_GOLDEN_RULES = `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+UNIVERSAL RETENTION & CTR TRIANGLE LAWS (ACROSS ALL NICHES)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GOLDEN RULE:
+"Title makes them CLICK. Thumbnail text makes them STAY."
+Thumbnail text is NOT for information or plot summary. It is EXCLUSIVELY for creating a burning gap in the brain that only watching the video can close.
+
+1. THE RESULT OR THE PAIN ONLY. NEVER THE "HOW":
+- If you explain the "HOW" in the thumbnail or overlay text, there is ZERO reason to watch the video.
+- FORBIDDEN in thumbnail text: Words like "HOW", "POR QUÉ", "CÓMO", step-by-step explanations, or reasoning.
+- REQUIRED: The raw PAIN, the immediate SHOCK RESULT, or the UNJUST CONFLICT.
+  • Bad: "HOW I EXPOSED MY BOSS" (Explains how, kills curiosity)
+  • Good: "FIRED AT 9AM. BOUGHT HIS COMPANY AT 3PM" (Shock Result)
+  • Bad: "HOW I RECOVERED MY HOUSE"
+  • Good: "KICKED OUT IN THE RAIN" / "MY SISTER STOLE MY HUSBAND" (Pure Pain)
+
+2. EXTREME SPECIFICITY. BANISH GENERIC WORDS:
+- The human brain ignores generic claims; it fixates on specific reality anchors.
+- Include specific concrete elements: specific relationship, specific money figure, specific decisive object, or specific time anchor.
+  • Bad: "BIG MISTAKE" -> Good: "$10K MISTAKE"
+  • Bad: "SHE BETRAYED ME" -> Good: "MY SISTER STOLE MY HUSBAND"
+  • Bad: "WE CONFRONTED HIM" -> Good: "EVICTED HIM AT 3AM"
+
+3. THE 15-30 SECOND RETENTION LOCK (WORD-FOR-WORD PROOF):
+- YouTube's algorithm measures audience retention in the first 15-30 seconds.
+- The thumbnail claim/pain MUST BE SPOKEN OR CONFIRMED IN THE FIRST 15-30 SECONDS OF THE VIDEO AND IN THE VERY FIRST SENTENCE OF THE DESCRIPTION.
+- If thumbnail says "I QUIT MY JOB" or "MY SISTER STOLE MY HUSBAND", the opening must immediately validate: "My sister stole my husband, and everyone in our family protected them—until I found the deed on the notary table..."
+- Never start with generic greeting or delayed setup. The viewer must see instant proof of the thumbnail, followed immediately by a new micro-question that locks them in for the entire video.
+
+4. WHAT THUMBNAIL TEXT MUST NEVER INCLUDE:
+- NEVER include the explanation ("HOW / CÓMO / POR QUÉ").
+- NEVER include the ending or spoiled resolution (e.g. do NOT say "NOW I AM A MILLIONAIRE" or "THE JUDGE DECLARED ME THE WINNER").
+- NEVER use weak questions (e.g. "SHOULD YOU FORGIVE?" or "¿QUÉ PASÓ?"). Use confident declarative statements or sharp quotes.
+
+5. UNIVERSAL COPY FORMULA:
+   [I / ME / MY / WE] + [SHOCK RESULT or RAW PAIN]
+   Examples:
+   • Finance: "LOST $5,000" / "$10K IN A WEEK"
+   • Storytelling / Drama: "HE CHEATED WITH MY SISTER" / "KICKED OUT AT NIGHT" / "DIVORCED AT 3AM"
+   • Family / Inheritance: "EVICTED AT 3AM" / "DISOWNED AT DINNER"
+
+6. THE TRIANGLE RELATIONSHIP:
+- Thumbnail Text = Creates ONE burning question ("Wait, what? How did this happen?").
+- Title (60-100 chars) = Provides emotional context and urgency without spoiling the ending.
+- First 30s Hook (Description Line 1) = Confirms thumbnail claim word-for-word + opens immediate next curiosity loop.
+`;
+
+export interface RetentionTriangleAudit {
+  thumbnailText: string;
+  hasHowOrExplanation: boolean;
+  hasSpecificity: boolean;
+  hasNoEndingSpoiler: boolean;
+  isNotQuestion: boolean;
+  activeTitle: string;
+  titleLength: number;
+  isTitleLengthOptimal: boolean;
+  isTitleNotWeakQuestion: boolean;
+  hookLine: string;
+  hasRetentionLockEcho: boolean;
+  matchedKeywords: string[];
+}
+
+export function auditRetentionTriangle(
+  result: {
+    overlayTextSuggestion?: string;
+    titles?: { variantA: string; variantB: string; variantC: string };
+    description?: { hookLine: string; fullText?: string };
+    v7CopySet?: any;
+    justiceStamp?: any;
+    storyWall?: any;
+  },
+  selectedJusticeVarId: number = 1,
+  selectedStoryWallVarId: number = 1
+): RetentionTriangleAudit {
+  let thumbnailText = '';
+  if (result.storyWall?.variations?.length) {
+    const swVar = result.storyWall.variations.find((v: any) => v.id === selectedStoryWallVarId) || result.storyWall.variations[0];
+    const redBar = swVar?.lines?.find((l: any) => l.color === 'red-bar')?.text || swVar?.bottomBar2Red;
+    const l1 = swVar?.lines?.[0]?.text;
+    thumbnailText = redBar || l1 || '';
+  } else if (result.justiceStamp?.variations?.length) {
+    const jsVar = result.justiceStamp.variations.find((v: any) => v.id === selectedJusticeVarId) || result.justiceStamp.variations[0];
+    thumbnailText = [jsVar?.setup, jsVar?.payoff].filter(Boolean).join(' • ');
+  } else if (result.v7CopySet?.payoffRed || result.v7CopySet?.setupWhite) {
+    thumbnailText = [result.v7CopySet.setupWhite, result.v7CopySet.payoffRed].filter(Boolean).join(' • ');
+  } else {
+    thumbnailText = result.overlayTextSuggestion || '';
+  }
+
+  const cleanThumb = thumbnailText.toLowerCase();
+  const hasHowOrExplanation = /\b(how|cómo|como|por qué|por que|why)\b/i.test(cleanThumb);
+  const hasSpecificity = /(\d+|\$|€|am\b|pm\b|midnight|medianoche|madrugada|amanecer|husband|esposo|sister|hermana|boss|jefe|mother|suegra|in-law|hotel|deed|casa|house|car|coche)/i.test(cleanThumb);
+  const hasNoEndingSpoiler = !/\b(now rich|ahora soy millonaria|ahora millonario|gané el juicio|won the case|todo terminó bien|happy ending)\b/i.test(cleanThumb);
+  const isNotQuestion = !/[?¿]/.test(cleanThumb);
+
+  const activeTitle = result.titles?.variantA || '';
+  const titleLength = activeTitle.length;
+  const isTitleLengthOptimal = titleLength >= 60 && titleLength <= 100;
+  const isTitleNotWeakQuestion = !/^(¿?qué pasó|¿?por qué|what happened|why did|¿?cómo)/i.test(activeTitle);
+
+  const hookLine = result.description?.hookLine || '';
+  const cleanHook = hookLine.toLowerCase();
+
+  const thumbWords = thumbnailText
+    .replace(/[^\w\sÁÉÍÓÚáéíóúñÑ]/g, ' ')
+    .split(/\s+/)
+    .map(w => w.trim().toLowerCase())
+    .filter(w => w.length >= 4 && !['para', 'pero', 'como', 'this', 'that', 'with', 'from', 'when', 'then', 'sobre'].includes(w));
+
+  const matchedKeywords = thumbWords.filter(w => cleanHook.includes(w));
+  const hasRetentionLockEcho = matchedKeywords.length > 0 || (hookLine.length > 0 && cleanThumb.length > 0 && cleanHook.slice(0, 80).includes(cleanThumb.slice(0, 15)));
+
+  return {
+    thumbnailText,
+    hasHowOrExplanation,
+    hasSpecificity,
+    hasNoEndingSpoiler,
+    isNotQuestion,
+    activeTitle,
+    titleLength,
+    isTitleLengthOptimal,
+    isTitleNotWeakQuestion,
+    hookLine,
+    hasRetentionLockEcho,
+    matchedKeywords
+  };
+}
+
 export const THUMBNAIL_PRESETS: DropdownOption[] = [
+  {
+    id: 'story-wall-long-text',
+    name: 'Story Wall: 8-10 Lines Long Text (Velvet Exit Formula)',
+    badge: 'Story Wall (8-10L)',
+    description: '16:9 pure black, Left 70% filled edge to edge with 8-10 lines ultra bold condensed text: Lines 1-2 White hook setup, Lines 3-4 Cyan cruel quote, Lines 5-6 Yellow/Pink escalation, Line 7 Yellow highlight bar with black text, Line 8 Red highlight bar with yellow text (ultimate payoff with time). Right 30% serious woman age 38 looking at text. Under 35 chars per line.'
+  },
+  {
+    id: 'justice-stamp-velvet-exit',
+    name: 'Justice Stamp: 35+ Women Storytelling (Velvet Exit Formula)',
+    badge: 'Justice Stamp',
+    description: '16:9 pure black #050505, Right 40% serious strong woman 35-42 in black t-shirt with Rembrandt lighting looking left, Left 60% 3-tier text: White SETUP (4-6w), HUGE Cyan INSULT (4-6w all caps), and slanted -5° distressed Red Stamp with Yellow PAYOFF + specific time (DIVORCED AT 3AM). Under 15 words.'
+  },
+  {
+    id: 'master-v7-night-lshape',
+    name: 'Master V7.0: Night + L-Shape Circles (28-40 Word Locked Hook Stack)',
+    badge: 'Master V7 Night',
+    description: 'Master V7.0 Night + L-Shape layout: 30% calm powerful woman on left, right 70% turning point bokeh, top-right 3 L-shape circles with red curved arrow, and locked 5-line 28-40 word psychological copy stack (White setup, Cyan villain quote, Pink cursive dignity, Yellow anchor twist, Red shock payoff).'
+  },
   {
     id: 'mexican-western-1930s',
     name: 'Mexican Western 1930s: Rancho Confrontation (Golden Hour Standoff)',
@@ -75,6 +228,24 @@ export const THUMBNAIL_PRESETS: DropdownOption[] = [
 ];
 
 export const TITLE_DESC_PRESETS: DropdownOption[] = [
+  {
+    id: 'story-wall-drama',
+    name: 'Story Wall: 8-10 Line Dramatic Tension & Final Retribution (Velvet Exit Style)',
+    badge: 'Story Wall Drama',
+    description: 'High-CTR storytelling packaging for women 35+: centers on 8-10 line emotional escalation, cruel betrayal, cold realization, and unforgettable final retribution.'
+  },
+  {
+    id: 'justice-stamp-retribution',
+    name: 'Justice Stamp: Cruel Insult & Timed Retribution (Velvet Exit Formula)',
+    badge: 'Justice Retribution',
+    description: 'High-CTR storytelling packaging for women 35+: centers on heartbreaking cruelty, cold composure, and precise timed retribution (Divorced at 3AM, Filed at 9AM, Evicted at Sunrise).'
+  },
+  {
+    id: 'v7-storytelling-retribution',
+    name: 'Master V7.0: Moral Anger & Zeigarnik Loop (35-65 Storytelling Retribution)',
+    badge: 'V7 Outrage Loop',
+    description: 'Master V7 copy formula for women 35-65 drama: Moral Anger, Identification, Dignified Calm, Social Justice, and Zeigarnik curiosity loop without revealing the turning point.'
+  },
   {
     id: 'high-ctr-drama',
     name: 'High-CTR Drama & Injustice (Curiosity Gap + Moral Dilemma)',
@@ -136,7 +307,288 @@ function resolveCharacterNames(inputs: PackagingInputs, characters?: CharacterRe
   return { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe };
 }
 
+export function buildMasterV7PromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'English'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+MASTER PROMPT V7.0 FINAL — SINGLE VARIATION [NIGHT + L-SHAPE ONLY] [LONG TEXT 28-40 WORDS LOCKED]
+
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
+ACT AS: Top 0.1% YouTube Thumbnail Copywriter for women 35-65 family drama / revenge / workplace stories. You keep LONG TEXT 28-40 words because storytelling niche needs it. You trigger Identification + Moral Anger + Dignified Calm + Social Justice + Zeigarnik curiosity loop. You NEVER use setup scene as background. You use ONLY turning point / power aftermath.
+
+CRITICAL LANGUAGE MANDATE (NON-NEGOTIABLE):
+All generated outputs, text lines, titles, and prompt descriptions MUST BE IN ${targetLang.toUpperCase()} (matching the narrative script)!
+
+INPUT SCRIPT:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'A dramatic story of family betrayal, unexpected humiliation, and swift poetic retribution.')}
+
+MANDATORY CHARACTER CONSISTENCY:
+• PROTAGONIST CANONICAL NAME: "${protagonistName}"${protWardrobe}
+• ANTAGONIST CANONICAL NAME: "${antagonistName}"${antagWardrobe}
+${accompliceName ? `• ACCOMPLICE CANONICAL NAME: "${accompliceName}"` : ''}
+
+=== STEP 1: ANALYZE SCRIPT (THEME AGNOSTIC + ANTI-HALLUCINATION) ===
+
+First detect with VERBATIM RULE:
+- GENRE: [family travel abandonment / workplace betrayal / marriage/divorce / inheritance / other]
+- CORE LOCATION: Extract EXACT phrase from script. Do NOT invent city, hotel, company. If script says "hotel in Kyoto" use that. If no location found, use ONLY one from fallback list: Home, Office, Airport, Hotel.
+- CORE RELATION: Exact relation from script [husband, son, boss, family, mother-in-law etc.]
+
+Score 3 villain lines from script 1-10 and pick highest total score.
+
+COPY_SET_SINGLE_ANGER_NIGHT IN ${targetLang.toUpperCase()} (5-LINE LOCKED STACK):
+- setup_white_REWRITTEN: 9-12 words [I / MY] + relation + betrayal + specific location from core_location_detected. ANGLE: Identification + Raw Pain. RESULT OR PAIN ONLY, NEVER THE HOW. BAD: My Family Left Me. GOOD: My Husband And Son Left Me In Our Japan Hotel
+- villain_quote_cyan_REWRITTEN: Rewrite of villain_quote_selected into 2 sentences, 2nd is dismissive command max 8 words. WEIGHT 40% Moral Anger. Cruel specific quote. BAD: You are a burden. GOOD: It's my vision now. Deal with it.
+- hero_reaction_pink_REWRITTEN: 4-7 words opposite of expected, calm power. For dignity not revenge. Example: I Didn't Cry. I Smiled.
+- twist_yellow_REWRITTEN: MUST start with Anchor. Anchor can be TIME Anchor [The Next Morning, At Midnight, At 2AM, The Next Day] OR LOCATION Anchor [On Slide 47, At The Front Desk]. Then + low-effort high-impact action HIDING method. NEVER reveal exact method (NO "HOW"). BAD: Then I Froze Cards. GOOD: The Next Morning I Made One Phone Call
+- payoff_red_REWRITTEN: All caps vague shock aftermath outcome 5-8 words with visual social consequence. HIGH CTA. NEVER spoil the ending. GOOD: WHAT I DID SHOCKED THEM ALL
+
+DYNAMIC PROTAGONIST WOMAN:
+- main_woman_DYNAMIC: 36-45 elegant woman [ethnicity ONLY if explicitly stated in script else ambiguous ethnicity light to medium skin tone], age-appropriate, calm powerful confident, arms crossed. OUTFIT RULE CLIMATE AWARE: Derive from script season and setting, DO NOT FORCE trench coat. IF travel/cold/outdoor/night = elegant smart trench coat or black bomber jacket, IF office/corporate/keynote/meeting = black blazer + turtleneck, IF home/family/summer/indoor warm = elegant blouse + cardigan.
+
+VISUAL ROLES ENFORCED DEDUPLICATION:
+- background_scene_TURNING_POINT: MUST be turning point or power aftermath FROM SCRIPT, NOT setup. Must be AFTER betrayal. LOGIC: If twist is 'one phone call' -> woman at front desk manager bowing handing key. If 'booked business flight' -> business class lounge champagne while abandoners in economy. If 'code flag' -> keynote big screen AUTHOR: NAME code LIVE + man bowing frozen.
+- circle_1_SCRIPT_SCENE: ROLE: EVIDENCE of betrayal. Must be PHYSICAL OBJECT proving it. Example: empty hotel bed with note / git history showing stolen commits / empty dining table.
+- circle_2_SCRIPT_SCENE: ROLE: ISOLATION. Must show woman alone or empty space alone. Example: silver suitcase alone hallway / woman alone in office dark / woman alone in house.
+- circle_3_SCRIPT_SCENE: ROLE: METHOD or CONSEQUENCE close up vague blurred. Example: phone screen freezing card / config.yaml DEV_MODE / business class ticket on phone / court papers. NO readable text.
+- RULE: ENFORCE by NOUN: background_scene, circle_1, circle_2, circle_3 must be 4 different nouns and 4 different locations. If background is front desk, circles cannot be front desk. If circle_1 is empty bed, circle_2 cannot be bed again. Check before output.
+- TOTAL_WORDS_RULE: Count ALL text boxes. KEEP LONG TEXT 28-40 words total for storytelling niche. DO NOT SHORTEN. If over 40, delete weakest filler words from setup_white only, never delete sentences.
+
+=== STEP 2: GENERATE 1 PROMPT - LAYOUT LOCKED FROM REFERENCE IMAGE ===
+
+UNIVERSAL SPECS:
+- Colors: White #FFFFFF 52pt Anton Bold, Cyan #00E5FF 68pt Anton Extra Bold biggest, Pink #FF7EB8 42pt cursive -6deg, Yellow #FFEB00 black box 34pt Bold, Red #E30613 white 36pt caps Bold
+- Layout: Left black gradient 75% opacity to 0% at 55% width. Main woman left 30% sharp focus. Background right 70% = [background_scene_TURNING_POINT] slightly blurred bokeh but focal point sharp. Top right circles white border 5px. Thick red curved arrow #FF0000 20px pointing from circles to background turning point. 16:9 1280x720 photorealistic 8k. NEGATIVE: No extra text, no text outside boxes, no watermark, main woman face sharp.
+- Text Layout LOCKED from reference: Tight left stack at 3% X
+  White 3%/4% w58% 52pt
+  Cyan 3%/26% w42% 68pt
+  Pink 3%/48% w30%
+  Yellow box 3%/66% w34%
+  Red box 3%/84% w38%
+
+MANDATORY PROMPT 1 FORMAT (Fill in brackets with generated values in ${targetLang}):
+"Photorealistic YouTube thumbnail 1280x720 16:9 NIGHT, foreground left 30% main woman [main_woman_DYNAMIC - NIGHT VERSION - black/dark elegant version] arms crossed confident calm sharp focus, background right 70% [background_scene_TURNING_POINT - NIGHT VERSION] bokeh blurred. Top right 3 circles IN L-SHAPE CLUSTER: Circle1 at x=72% y=8% diameter 14% [circle_1_SCRIPT_SCENE], Circle2 at x=88% y=8% diameter 14% [circle_2_SCRIPT_SCENE], Circle3 at x=88% y=30% diameter 14% [circle_3_SCRIPT_SCENE], all white border 5px. Thick red curved arrow #FF0000 18px from 80%/32% to 68%/58% pointing to background turning point. Text ON IMAGE tight left stack: white 3%/4% w58% 52pt #FFFFFF Anton Bold '[setup_white_REWRITTEN]', cyan 3%/26% w42% 68pt #00E5FF Extra Bold '[villain_quote_cyan_REWRITTEN]', pink cursive 3%/48% w30% 42pt #FF7EB8 -6deg handwritten '[hero_reaction_pink_REWRITTEN]', yellow box 3%/66% w34% #FFEB00 black 34pt Bold '[twist_yellow_REWRITTEN]', red box 3%/84% w38% #E30613 white 36pt caps Bold '[payoff_red_REWRITTEN]'. Photorealistic, 8k --ar 16:9"
+
+YOUTUBE TITLES (STRICT 60-100 CHARACTERS) IN ${targetLang.toUpperCase()}:
+• Golden Rule: "Title makes them CLICK. Thumbnail text makes them STAY."
+• Variant A (Direct Conflict): Specific antagonist + public betrayal + impending turning table.
+• Variant B (Intrigue Gap): Burning curiosity loop without weak questions (NO "¿Qué pasó?"). Focus on the hidden clause or discovery.
+• Variant C (Proof-Object): Decisive document/evidence focus that shatters the antagonist's facade.
+
+YOUTUBE DESCRIPTION (THE 15-30s RETENTION LOCK) IN ${targetLang.toUpperCase()}:
+• Line 1 Hook: MUST EXECUTE THE 15-30 SECOND RETENTION LOCK! The first 8-12 words MUST repeat the thumbnail setup/payoff claim word-for-word (e.g. "${protagonistName} fue abandonada a las 3:00 AM..."), immediately prove the thumbnail, and open a brand-new micro-question.
+• Context Paragraph: 2-3 sentences providing premise tension without spoiling the resolution.
+• CTA, Pinned Question, 5 Hashtags, and Timestamps.
+
+Return strictly valid JSON matching the schema.
+`;
+}
+
+export function buildJusticeStampPromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'English'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+ROLE: You are a CTR expert + thumbnail copywriter for 35+ women storytelling channels like Velvet Exit.
+
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
+YOUR TASK: 
+Take the SCRIPT below, analyze it, and output 3 ready-to-paste image prompts in the exact Justice Stamp style of the reference.
+
+REFERENCE STYLE TO COPY (LAYOUT & DESIGN MUST REMAIN 100% FAITHFUL):
+Layout: 16:9, 1280x720, pure black background #050505 with subtle grain
+Right 40%: serious strong woman 35-42, dark hair, black t-shirt, Rembrandt lighting, looking toward text
+Left 60%: Top small white Montserrat Bold 42pt = SETUP, Middle HUGE cyan #00D1FF Anton 110pt with 14px black stroke = INSULT, Bottom red distressed stamp #E30613 with yellow #FFD400 text slanted -5deg = PAYOFF with specific time
+
+RULES FOR TEXT (STRICT RETENTION & CTR TRIANGLE):
+1. SETUP = 4-6 words, first person [I / MY] + RAW PAIN or shock conflict in white. E.g. "My husband said I'm worthless" (in ${targetLang}). NEVER explain HOW.
+2. INSULT = 4-6 words, ALL CAPS, cyan, most cruel quote from script with specific words, e.g. "YOU'RE NOTHING WITHOUT ME" (in ${targetLang}).
+3. PAYOFF = Action + Specific Time Anchor (yellow on red stamp, strong verb, e.g. "DIVORCED HIM AT 3AM", "LEFT AT MIDNIGHT", "FILED AT 9AM", "SOLD AT DAWN", "CALLED LAWYER AT 2AM" in ${targetLang}). RESULT ONLY, NEVER the HOW, NEVER spoil the ending.
+4. Never use weak payoffs like "I replied what". Use strong action verbs: DIVORCED, LEFT, FILED, SOLD, EVICTED, CALLED LAWYER.
+5. Total under 15 words.
+6. THE 15-30s RETENTION LOCK: The PAYOFF or SETUP must be the exact word-for-word opening of the video and Line 1 of the description to lock audience retention.
+
+NOW DO THIS:
+Step 1: Read SCRIPT
+Step 2: Create 3 variations of SETUP / INSULT / PAYOFF (in ${targetLang}) obeying the Universal Copy Formula ([I/MY] + SHOCK RESULT/PAIN)
+Step 3: For each variation, output a final Ideogram 2.0 prompt in this exact template:
+
+Ideogram Prompt: 16:9 YouTube thumbnail, 1280x720, pure black background #050505, right side 40% close-up serious strong woman age 35-42 dark hair black t-shirt dramatic Rembrandt lighting looking left, left side 60% stacked left-aligned text: top small white Montserrat Bold 42pt "[SETUP]", middle HUGE cyan #00D1FF Anton 110pt heavy 14px black stroke distressed texture all caps "[INSULT]", bottom distressed red stamp rectangle #E30613 rotated -5deg with yellow paint splatter and thick border, yellow bold text #FFD400 Montserrat Black 68pt all caps inside "[PAYOFF]", high contrast, ultra sharp, photorealistic, storytelling podcast thumbnail style -- no white background, no smile, no clutter
+
+MANDATORY CHARACTER CONTEXT:
+• PROTAGONIST: "${protagonistName}"${protWardrobe} (${inputs.protagonistVisualDesc || '35-42 serious strong woman, dark hair, black t-shirt, dramatic Rembrandt lighting looking left'})
+• ANTAGONIST: "${antagonistName}"${antagWardrobe} (${inputs.ceoVisualDesc || 'Cruel spouse / in-law / relative who insulted protagonist'})
+${accompliceName ? `• ACCOMPLICE: "${accompliceName}"` : ''}
+${inputs.humiliationQuote ? `• HUMILIATION QUOTE: "${inputs.humiliationQuote}"` : ''}
+${inputs.proofObject ? `• RETRIBUTION ACTION / PROOF: "${inputs.proofObject}"` : ''}
+
+TITLES & DESCRIPTION IN ${targetLang.toUpperCase()}:
+• 3 YouTube titles (strictly 60-100 characters each in ${targetLang}): High CTR, curiosity gap, no all-caps, no weak questions like "¿Qué pasó?".
+• Description Line 1: Must execute the 15-30s Retention Lock, echoing the thumbnail SETUP or PAYOFF word-for-word in the first 8-12 words.
+
+SCRIPT TO ANALYZE:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'Story of cruel betrayal and timed retribution.')}
+
+MANDATORY JSON OUTPUT:
+Return strictly valid JSON with justiceStamp object containing the 3 variations formatted according to the exact template, 3 high-CTR titles (60-100 characters in ${targetLang}), and full description.
+`;
+}
+
+export function buildStoryWallPromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'English'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+ROLE: You are a viral thumbnail expert and audience retention strategist for 35+ women drama channels.
+
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
+YOUR TASK:
+Analyze SCRIPT below and create a LONG TEXT Story Wall thumbnail with 3 ready Ideogram variations.
+Maintain the exact design layout, line counts, and typography colors while elevating the copy to obey the Retention Triangle.
+
+LONG TEXT COPY RULES (8-10 LINES TOTAL):
+- 8 to 10 lines total
+- Line 1-2 white #FFFFFF: Hook setup ([I / MY] + RAW PAIN or shock conflict). RESULT OR PAIN ONLY, NEVER THE HOW.
+- Line 3-4 cyan #00E5FF: Husband/family cruel quote or key fact with specific nouns (money, house, name). ALL CAPS.
+- Line 5-6 yellow #FFEB00 or pink #FF6EC7: Escalation / discovery of hidden proof. Creates the "Wait, what? I need to know why" brain gap. ALL CAPS.
+- Line 7-8: Bottom bars
+  • Line 7: Yellow highlight bar with black text = Action with specific time anchor (e.g., A LAS 3:00 AM FIRMÉ SU DESALOJO / AT 3:00 AM I SIGNED THE EVICTION)
+  • Line 8: Red highlight bar #FF0000 with yellow text #FFFF00 = Ultimate shock aftermath consequence (e.g., AHÍ SE LE BORRÓ LA SONRISA PARA SIEMPRE / THAT'S WHEN HIS SMILE DISAPPEARED FOREVER)
+- Keep each line strictly under 35 characters, break by phrase not by word
+- Use ALL CAPS for cyan/yellow/pink lines and bottom bars
+
+IMAGE TEMPLATE TO FILL:
+16:9 YouTube thumbnail, 1280x720, pure black background, left side 70% filled edge to edge with 8-10 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 58pt, tight line spacing 75%, heavy 12px black stroke on all text, text colors as specified, bottom two lines inside solid yellow and red highlight bars, right side 30% close-up serious woman age 38 black shirt dramatic side lighting looking at text, photorealistic, high CTR long text storytelling thumbnail style like Velvet Exit
+
+MANDATORY CHARACTER CONTEXT:
+• PROTAGONIST: "${protagonistName}"${protWardrobe} (${inputs.protagonistVisualDesc || 'serious woman age 38, black shirt, dramatic side lighting looking at text'})
+• ANTAGONIST: "${antagonistName}"${antagWardrobe} (${inputs.ceoVisualDesc || 'cruel spouse / family / boss'})
+${accompliceName ? `• ACCOMPLICE: "${accompliceName}"` : ''}
+${inputs.humiliationQuote ? `• HUMILIATION QUOTE: "${inputs.humiliationQuote}"` : ''}
+${inputs.proofObject ? `• RETRIBUTION ACTION / PROOF: "${inputs.proofObject}"` : ''}
+
+TITLES & RETENTION LOCK DESCRIPTION IN ${targetLang.toUpperCase()}:
+• 3 YouTube titles (strictly 60-100 characters each in ${targetLang}): High CTR, curiosity gap, no all-caps, no weak questions.
+• Description Line 1: 15-30 SECOND RETENTION LOCK! The first 8-12 words MUST repeat the Story Wall hook (Line 1 or bottom payoff bar) word-for-word, immediately prove the thumbnail, and open the next question so viewers stay.
+
+SCRIPT:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'Story of cruel betrayal and sudden retribution.')}
+
+MANDATORY JSON OUTPUT:
+Return strictly valid JSON with storyWall object containing 3 variations formatted according to the exact rules, 3 high-CTR titles (strictly 60-100 characters in ${targetLang}), and full description.
+`;
+}
+
 export const CHANNEL_PRESETS: Record<string, PackagingPreset> = {
+  'story-wall-drama': {
+    id: 'story-wall-drama',
+    name: 'Story Wall Drama (8-10 Line Long Text Wall & Final Retribution)',
+    badge: 'Story Wall',
+    channelName: 'Story Wall / Velvet Exit Drama',
+    description: 'Viral 8-10 lines Long Text Story Wall formula for 35+ women drama channels. Left 70% edge-to-edge condensed text with bottom yellow & red highlight bars, Right 30% close-up serious woman age 38 looking at text.',
+    defaultThumbnailPreset: 'story-wall-long-text',
+    defaultTitleDescPreset: 'story-wall-drama',
+    defaultGenre: 'INFIDELITY',
+    genreOptions: [
+      {
+        id: 'INFIDELITY',
+        label: 'Marriage & Relationship Betrayal',
+        description: 'Cruel husband betrayal, sudden escalation, and cold calculated retribution.'
+      },
+      {
+        id: 'INHERITANCE',
+        label: 'Family & In-Law Betrayal',
+        description: 'Greedy relatives humiliating the protagonist before eviction or legal deed reveal.'
+      },
+      {
+        id: 'CORPORATE',
+        label: 'Workplace & Career Injustice',
+        description: 'Dismissive boss humiliation turning into immediate resignation or company takeover.'
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildStoryWallPromptBlock(inputs, script, characters, targetLang);
+    }
+  },
+
+  'velvet-exit-storytelling': {
+    id: 'velvet-exit-storytelling',
+    name: 'Velvet Exit & Justice Stamp (35+ Women Betrayal & Timed Retribution)',
+    badge: 'Velvet Exit',
+    channelName: 'Velvet Exit / Justice Stories',
+    description: 'Signature 35+ women storytelling formula like Velvet Exit. Generates 3 ready-to-paste Ideogram 2.0 prompts with pure black #050505 background, Rembrandt-lit serious woman, and 3-line text stack: White Setup (4-6w), Cyan Insult (4-6w ALL CAPS), and -5° slanted Distressed Red Stamp with Yellow Payoff + specific time (DIVORCED AT 3AM).',
+    defaultThumbnailPreset: 'justice-stamp-velvet-exit',
+    defaultTitleDescPreset: 'justice-stamp-retribution',
+    defaultGenre: 'INFIDELITY',
+    genreOptions: [
+      {
+        id: 'INFIDELITY',
+        label: 'Marriage & Relationship Betrayal',
+        description: 'Cruel spouse insult and swift divorce, asset freeze, or midnight walkout.'
+      },
+      {
+        id: 'INHERITANCE',
+        label: 'Family & In-Law Betrayal',
+        description: 'Greedy in-laws or relatives insulting the protagonist before instant eviction or legal retribution.'
+      },
+      {
+        id: 'CORPORATE',
+        label: 'Workplace & Career Injustice',
+        description: 'Dismissive boss humiliating employee before resignation at midnight or company takeover.'
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildJusticeStampPromptBlock(inputs, script, characters, targetLang);
+    }
+  },
+
+  'v7-drama-revenge': {
+    id: 'v7-drama-revenge',
+    name: 'Master V7.0 Drama & Revenge (Women 35-65 Night + L-Shape Long-Text)',
+    badge: 'V7 Master Drama',
+    channelName: 'V7 Drama & Revenge',
+    description: 'Master Prompt V7.0 Final formula for women 35-65 family drama, betrayal, and revenge stories. Features the locked Night + L-Shape 3-circle composition and locked 28-40 word 5-line emotional copy stack.',
+    defaultThumbnailPreset: 'master-v7-night-lshape',
+    defaultTitleDescPreset: 'v7-storytelling-retribution',
+    defaultGenre: 'INFIDELITY',
+    genreOptions: [
+      { 
+        id: 'INFIDELITY', 
+        label: 'Family Travel Abandonment & Relationship Betrayal', 
+        description: 'Abandonment in hotel/city, covert betrayal, turning into calm calculated power.' 
+      },
+      { 
+        id: 'CORPORATE', 
+        label: 'Workplace Betrayal & Stolen Credit', 
+        description: 'Dismissive boss or stolen project turning into public exposure and keynote humiliation.' 
+      },
+      { 
+        id: 'INHERITANCE', 
+        label: 'Marriage, Divorce & Inheritance Retribution', 
+        description: 'Greedy in-laws and disinheritance flipped by a single phone call or legal lock.' 
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildMasterV7PromptBlock(inputs, script, characters, targetLang);
+    }
+  },
+
   'lo-que-nadie-vio': {
     id: 'lo-que-nadie-vio',
     name: 'Lo Que Nadie Vio (Corporate Drama & Underdog Justice)',
@@ -216,7 +668,16 @@ PRODUCTION SPECIFICATIONS
 
 PART 1 — THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
 • Formula: "${selectedThumb.name}"
-${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+${inputs.thumbnailPreset === 'master-v7-night-lshape' ? `
+• MANDATORY MASTER V7.0 NIGHT + L-SHAPE FORMULA (LOCKED 28-40 WORDS):
+  ${MASTER_V7_NIGHT_LSHAPE_THUMBNAIL_FORMULA}
+
+  Incorporate:
+  - 30% foreground left: Protagonist ${protagonistName} (${inputs.protagonistVisualDesc || '36-45 elegant woman'}), arms crossed confident calm sharp focus in dark elegant night attire.
+  - 70% background right: Turning point or power aftermath from script at night with bokeh blur (never setup scene).
+  - Top right 3 circles in L-shape cluster (Evidence, Isolation, Consequence) with white border 5px and thick red curved arrow #FF0000 18px.
+  - Locked 5-line 28-40 words text stack on left: White setup, Cyan villain quote, Pink cursive dignity, Yellow anchor twist, Red shock payoff.
+` : inputs.thumbnailPreset === 'mexican-western-1930s' ? `
 • MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
   ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
 
@@ -231,19 +692,25 @@ ${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
 `}
 • Character Names: The prompt text MUST explicitly cite "${protagonistName}" and "${antagonistName}".
 • Cinematic Look: 35mm film still, sharp focus on facial skin pores, shallow depth of field, photorealistic, no plastic AI look.
-• Text on Image Overlay: Extract 2 to 3 high-impact words directly derived from the humiliation quote in ${targetLang} (e.g., if Spanish: "BASURA INÚTIL", "ESTÁS DESPEDIDO", "NO ERES NADIE"; if English: "WORTHLESS TRASH", "YOU'RE FIRED"). Rendered in bold condensed typography (Impact / Bebas Neue style) in bright yellow #FFEB00 with a thick 14px black outline, placed top center.
+• Text on Image Overlay (Strict Retention Golden Rule):
+  - Extract 2 to 3 high-impact words in ${targetLang} obeying the Universal Copy Formula: [I / ME / MY] + [SHOCK RESULT or PAIN].
+  - Result or Pain ONLY. NEVER the HOW (never "HOW / CÓMO / POR QUÉ").
+  - Extreme Specificity (specific money, role, time anchor e.g. if Spanish: "ME DESPIDIÓ A LAS 9AM", "COMPRÉ SU EMPRESA", "DESALOJADO EN LA LLUVIA"; if English: "FIRED AT 9AM", "BOUGHT HIS COMPANY", "EVICTED IN RAIN").
+  - Ban generic insults ("BASURA INÚTIL" is forbidden). Never ask questions. Never spoil the ending.
+  - Rendered in bold condensed typography (Impact / Bebas Neue style) in bright yellow #FFEB00 with a thick 14px black outline, placed top center.
 • Single continuous ${targetLang} paragraph prompt ready for text-to-image generators.
 
 PART 2 — YOUTUBE TITLES (3 VARIANTS) IN ${targetLang.toUpperCase()}:
+• Golden Law: "Title makes them CLICK. Thumbnail text makes them STAY."
 • Strategy: "${selectedTitleDesc.name}"
 • Strict Length: EACH variant MUST BE between 60 and 100 characters in ${targetLang}.
 • Formatting: Title Case or sentence case. One uppercase letter at the start. DO NOT use all-caps.
-• Variant A (Direct & Powerful): Targets the public injustice and the unexpected retribution.
-• Variant B (Intrigue / Question Hook): Sparks curiosity about the hidden secret and what happens next.
+• Variant A (Direct Conflict & Specific Pain): Targets the public injustice and the unexpected retribution without spoiling the resolution.
+• Variant B (Intrigue / Hidden Clause Hook): Sparks curiosity about the hidden secret or clause without generic questions. (NEVER write "¿Qué secreto descubrió...?". Use compelling curiosity phrasing like "${antagonistName} me dejó sin nada, pero el contrato guardaba una última cláusula").
 • Variant C (Proof-Object Focused): Highlights the decisive evidence (${inputs.proofObject}) that turns the tables.
 
 PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
-• Line 1-2 Hook: 1 irresistible opening sentence in ${targetLang} visible before "Show more".
+• Line 1 Hook (THE 15-30 SECOND RETENTION LOCK): 1 irresistible opening sentence in ${targetLang} visible before "Show more". The first 8-12 words MUST echo the thumbnail text / overlay text word-for-word, immediately prove the thumbnail claim, and open a brand-new micro-question so viewer retention stays high.
 • Story Context: 2-3 engaging premise sentences in ${targetLang} setting up conflict without any spoiler of the ending.
 • Call to Action: Compelling prompt in ${targetLang} to subscribe, ring the bell, and comment.
 • Pinned Comment Question: Provocative moral question in ${targetLang} to drive high comment debate velocity.
@@ -326,7 +793,16 @@ GOLDEN PRODUCTION RULES
 ━━━━━━━━━━━━━━━━━━
 
 PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
-${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+${inputs.thumbnailPreset === 'master-v7-night-lshape' ? `
+• MANDATORY MASTER V7.0 NIGHT + L-SHAPE FORMULA (LOCKED 28-40 WORDS):
+  ${MASTER_V7_NIGHT_LSHAPE_THUMBNAIL_FORMULA}
+
+  Incorporate:
+  - 30% foreground left: Protagonist ${protagonistName} (${inputs.protagonistVisualDesc || '36-45 elegant woman'}), arms crossed confident calm sharp focus in dark elegant night attire.
+  - 70% background right: Turning point or power aftermath from script at night with bokeh blur (never setup scene).
+  - Top right 3 circles in L-shape cluster (Evidence of betrayal, Isolation, Consequence) with white border 5px and thick red curved arrow #FF0000 18px.
+  - Locked 5-line 28-40 words text stack on left: White setup, Cyan villain quote, Pink cursive dignity, Yellow anchor twist, Red shock payoff.
+` : inputs.thumbnailPreset === 'mexican-western-1930s' ? `
 • MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
   ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
 
@@ -341,21 +817,27 @@ ${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
      - Protagonist ${protagonistName} in razor-sharp focus with warm yellow lateral lighting from below, visible skin pores and genuine emotion.
      - Antagonists in soft blurred bokeh in the background with cool blue downlighting. Shallow depth of field creating a striking 3D pop effect.
   3. THICK RED ARROW: A prominent thick red directional arrow (2% stroke thickness) pointing from the antagonist's guilty gesture towards the giant proof object. Mandatory. Never obstructing faces.
-  4. TEXT ON IMAGE: Maximum 2-3 words extracted DIRECTLY from the humiliation quote in ${targetLang} (e.g., from "${inputs.humiliationQuote}" use if Spanish "SOLO AMIGA" or "TE ATRAPÉ"; if English "JUST A FRIEND" or "CAUGHT RED HANDED"). Font: Impact Bold / Bebas Neue style. Color: Vivid bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER occupying 15% height. Optional second white line below: if Spanish "MI FAMILIA LO SABÍA" or if English "MY FAMILY KNEW" with 8px black outline.
+  4. TEXT ON IMAGE (Strict Retention Golden Rule):
+     - Maximum 2-3 words in ${targetLang} obeying the Universal Copy Formula: [I / ME / MY] + [SHOCK RESULT or PAIN].
+     - Result or Pain ONLY. NEVER the HOW (never "HOW / CÓMO / POR QUÉ").
+     - High Specificity: Specific person, money, or time (e.g. if Spanish: "MI HERMANA ME LO QUITÓ", "TRAICIÓN A LAS 3AM", "DIVORCIADA A LAS 3AM", "ATRAPADOS EN EL HOTEL"; if English: "MY SISTER STOLE HIM", "DIVORCED AT 3AM", "CAUGHT AT THE HOTEL").
+     - Never generic. Never ask questions. Never spoil the ending.
+     - Font: Impact Bold / Bebas Neue style. Color: Vivid bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER occupying 15% height. Optional second white line below: if Spanish "MI FAMILIA LO SABÍA" or if English "MY FAMILY KNEW" with 8px black outline.
   5. STRICTLY FORBIDDEN: More than 2 people visible in foreground, sharp background, text longer than 4 words, small face, fake plastic AI look.
 `}
 • Character Names: MUST explicitly name "${protagonistName}" and "${antagonistName}".
 • DELIVERY: Deliver as ONE continuous ${targetLang} paragraph prompt ready for text-to-image generators (Midjourney/Flux).
 
 PART 2 — YOUTUBE TITLES (3 VARIANTS) IN ${targetLang.toUpperCase()}:
+• Golden Law: "Title makes them CLICK. Thumbnail text makes them STAY."
 • Rules: Strictly 60-100 characters each in ${targetLang}. NOT in all-caps, exactly one capital letter at the start.
 • Themes: Betrayal + Complicit family + Unresolved intrigue (no spoilers of final retribution).
-• Variant A (Direct and powerful): Boldly exposes the infidelity and the accomplice in-law.
-• Variant B (Intrigue / Family Discovery Question): Focuses on discovering that the family was hiding the truth.
-• Variant C (Proof Object / Phone Focused): Centers on the phone messages, receipt, or physical evidence that blew the secret open.
+• Variant A (Direct Conflict & Specific Pain): Boldly exposes the infidelity and the accomplice in-law without spoiling the ending.
+• Variant B (Intrigue / Complicity Discovery): Focuses on discovering that the family hid the truth. (NEVER write weak rhetorical questions like "¿Qué secreto descubrió...?").
+• Variant C (Proof Object / Phone Focused): Centers on the phone messages, receipt, or physical evidence (${inputs.proofObject}) that blew the secret open.
 
 PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
-• Line 1-2 Hook: 1 punchy sentence in ${targetLang} visible before "Show more" that compels the viewer to click immediately.
+• Line 1 Hook (THE 15-30 SECOND RETENTION LOCK): 1 punchy sentence in ${targetLang} visible before "Show more". The first 8-12 words MUST repeat the thumbnail text word-for-word, immediately prove the thumbnail claim, and open a new micro-question to prevent drop-off.
 • Context Paragraph: 2-3 premise sentences in ${targetLang} detailing the emotional betrayal and the family coverup without spoiling the final retribution.
 • Call to Action: Subscribe + Notification Bell + Comment prompt in ${targetLang}.
 • Pinned Comment Question: Provocative moral question in ${targetLang} (e.g. if Spanish: "¿Perdonarías a tu pareja si tu propia familia política ayudó a encubrir el engaño?").
@@ -438,7 +920,16 @@ GOLDEN PRODUCTION RULES
 ━━━━━━━━━━━━━━━━━━
 
 PART 1 — HIGH-CTR THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
-${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
+${inputs.thumbnailPreset === 'master-v7-night-lshape' ? `
+• MANDATORY MASTER V7.0 NIGHT + L-SHAPE FORMULA (LOCKED 28-40 WORDS):
+  ${MASTER_V7_NIGHT_LSHAPE_THUMBNAIL_FORMULA}
+
+  Incorporate:
+  - 30% foreground left: Protagonist ${protagonistName} (${inputs.protagonistVisualDesc || '36-45 elegant woman'}), arms crossed confident calm sharp focus in dark elegant night attire.
+  - 70% background right: Turning point or power aftermath from script at night with bokeh blur (never setup scene).
+  - Top right 3 circles in L-shape cluster (Evidence of betrayal, Isolation, Consequence) with white border 5px and thick red curved arrow #FF0000 18px.
+  - Locked 5-line 28-40 words text stack on left: White setup, Cyan villain quote, Pink cursive dignity, Yellow anchor twist, Red shock payoff.
+` : inputs.thumbnailPreset === 'mexican-western-1930s' ? `
 • MANDATORY MEXICAN TELENOVELA WESTERN 1930s THUMBNAIL FORMULA:
   ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
   
@@ -453,21 +944,27 @@ ${inputs.thumbnailPreset === 'mexican-western-1930s' ? `
      - Protagonist ${protagonistName} in razor-sharp focus with warm lateral golden lighting, visible skin texture, cinematic depth.
      - Antagonist family member ${antagonistName} small in soft blurred bokeh background under cool blue light. Deep depth of field separation.
   3. THICK RED ARROW: A bold thick red directional arrow (2% stroke thickness) pointing directly from the antagonist's pointing hand towards the legal deed/folder in the protagonist's hands. Mandatory.
-  4. TEXT ON IMAGE: 2-3 words extracted DIRECTLY from the humiliation quote in ${targetLang} (e.g., from "${inputs.humiliationQuote}" use if Spanish "¡ES MÍA!", "¡FUERA DE AQUÍ!", "ESCRITURA"; if English "IT'S MINE", "GET OUT!"). Bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER, 15% thumbnail height. Optional second white line: if Spanish "TENGO LA ESCRITURA" or if English "I HAVE THE DEED" with 8px black outline.
+  4. TEXT ON IMAGE (Strict Retention Golden Rule):
+     - Extract 2-3 impact words in ${targetLang} obeying the Universal Copy Formula: [I / ME / MY] + [SHOCK RESULT or PAIN].
+     - Result or Pain ONLY. NEVER the HOW (never "HOW / CÓMO / POR QUÉ").
+     - Extreme Specificity (e.g. if Spanish: "ME ROBÓ LA CASA", "DESALOJADA A LAS 3AM", "DESHEREDADA EN LA CENA"; if English: "THEY STOLE MY HOUSE", "KICKED OUT AT 3AM", "DISOWNED AT DINNER").
+     - Never generic. Never ask questions. Never spoil the ending.
+     - Bright yellow #FFEB00 with a thick 14px black outline, placed TOP CENTER, 15% thumbnail height. Optional second white line: if Spanish "TENGO LA ESCRITURA" or if English "I HAVE THE DEED" with 8px black outline.
   5. STRICTLY FORBIDDEN: Small face, more than 2 people in focus, sharp background, text longer than 4 words, smooth plastic AI look.
 `}
 • Character Names: The prompt MUST explicitly name "${protagonistName}" and "${antagonistName}".
 • DELIVERY: Deliver as ONE continuous ${targetLang} paragraph prompt ready for image generators.
 
 PART 2 — YOUTUBE TITLES (3 VARIANTS) IN ${targetLang.toUpperCase()}:
+• Golden Law: "Title makes them CLICK. Thumbnail text makes them STAY."
 • Rules: Strictly 60-100 characters each in ${targetLang}. NOT in all-caps, exactly one capital letter at the start.
 • Themes: Inheritance + Family eviction attempt + Legal retribution without spoiling the outcome.
-• Variant A (Direct with inheritance/house): Focuses on the attempt to steal the home or estate.
-• Variant B (Moral family dilemma question): Focuses on family greed and moral betrayal.
-• Variant C (Deed / Will / Folder Focused): Highlights the hidden deed or testament that completely flips the power.
+• Variant A (Direct Conflict & Specific Pain): Focuses on the attempt to steal the home or disown the protagonist.
+• Variant B (Moral Dilemma & Hidden Clause Hook): Focuses on family betrayal and the hidden legal clause without weak rhetorical questions (NO "¿Qué secreto...?").
+• Variant C (Deed / Will / Folder Focused): Highlights the hidden deed or testament (${inputs.proofObject}) that completely flips the power.
 
 PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
-• Line 1-2 Hook: 1 irresistible opening sentence in ${targetLang} visible before "Show more".
+• Line 1 Hook (THE 15-30 SECOND RETENTION LOCK): 1 irresistible opening sentence in ${targetLang} visible before "Show more". The first 8-12 words MUST repeat the thumbnail text word-for-word, immediately prove the thumbnail claim, and open a brand-new micro-question so retention stays high.
 • Context Paragraph: 2-3 premise sentences in ${targetLang} detailing the inheritance battle without spoiling the legal outcome.
 • Call to Action: Subscribe + Notification Bell + Share if your family ever fought over property in ${targetLang}.
 • Pinned Comment Question: Provocative question in ${targetLang} (e.g. if Spanish: "¿Echarías de casa a tu propia familia si demostraras legalmente que la propiedad es tuya?").
@@ -510,6 +1007,8 @@ Return strictly valid JSON format matching the schema.
 ROLE: You are the Senior High-CTR Thumbnail Designer and YouTube Metadata Strategist for "Telenovela Western 1930s" narrative drama channels.
 Your specialty is converting dramatic Mexican rancho stories of class humiliation, arrogant landowner abuse, and emotional underdog justice into magnetic, high-CTR packaging.
 
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
 CRITICAL LANGUAGE REQUIREMENT (NON-NEGOTIABLE):
 All generated outputs MUST BE IN ${targetLang.toUpperCase()} (matching the narrative script):
 1. The single continuous thumbnail image prompt paragraph MUST be written in ${targetLang}.
@@ -535,19 +1034,33 @@ INPUT STORY DATA:
 GOLDEN PRODUCTION RULES:
 
 PART 1 — THUMBNAIL PROMPT (1280x720px, 16:9) IN ${targetLang.toUpperCase()}:
+${inputs.thumbnailPreset === 'master-v7-night-lshape' ? `
+• MANDATORY MASTER V7.0 NIGHT + L-SHAPE FORMULA (LOCKED 28-40 WORDS):
+  ${MASTER_V7_NIGHT_LSHAPE_THUMBNAIL_FORMULA}
+
+  Incorporate:
+  - 30% foreground left: Protagonist ${protagonistName} (${inputs.protagonistVisualDesc || '36-45 elegant woman'}), arms crossed confident calm sharp focus in dark elegant night attire.
+  - 70% background right: Turning point or power aftermath from script at night with bokeh blur (never setup scene).
+  - Top right 3 circles in L-shape cluster (Evidence of betrayal, Isolation, Consequence) with white border 5px and thick red curved arrow #FF0000 18px.
+  - Locked 5-line 28-40 words text stack on left: White setup, Cyan villain quote, Pink cursive dignity, Yellow anchor twist, Red shock payoff.
+` : `
 • MANDATORY EXACT THUMBNAIL PROMPT FORMULA:
   ${MEXICAN_WESTERN_1930S_MASTER_STYLE} + SCENE: [PROTAGONIST ACTION + EMOTION], holding [PROP], facing [ANTAGONISTS NUMBER + CLOTHES + ACTION], [LOCATION DETAIL], [TIME OF DAY] golden hour cinematic lighting, dramatic emotional confrontation, tears, pointing fingers, laughing rich people behind, protagonist in foreground larger and sharp focus, ultra detailed skin, 8k --ar 16:9 --style raw --no text, no words, no cartoon
 
 • SCENE INJECTION: Replace [PROTAGONIST ACTION + EMOTION] with ${protagonistName}'s emotional confrontation with tears streaming down dusty cheeks and defiant eyes; replace [PROP] with ${inputs.proofObject || 'ancestral deed'}; replace [ANTAGONISTS NUMBER + CLOTHES + ACTION] with ${antagonistName} and accomplices pointing fingers and laughing in fine 1930s clothes; replace [LOCATION DETAIL] with old Mexican rancho dusty courtyard; [TIME OF DAY] golden hour warm sunset.
+`}
+• Overlay Text: 2 to 3 words in ${targetLang} obeying [I/ME/MY] + [SHOCK RESULT/PAIN] (e.g., if Spanish: "ME ROBÓ EL RANCHO", "EXPULSADA AL AMANECER", "TENGO LA ESCRITURA"). Result or pain only, never how.
 • Single continuous ${targetLang} paragraph prompt ready for text-to-image generators.
 
 PART 2 — YOUTUBE TITLES (3 VARIANTS) IN ${targetLang.toUpperCase()}:
+• Golden Law: "Title makes them CLICK. Thumbnail text makes them STAY."
 • Strategy: "${selectedTitleDesc.name}"
-• Strict Length: 60-100 characters each in ${targetLang}. Title Case or sentence case.
-• Themes: 1930s Rancho injustice, stolen land, unexpected document proof, moral retribution.
+• Strict Length: 60-100 characters each in ${targetLang}. Title Case or sentence case. No all-caps.
+• Themes: 1930s Rancho injustice, stolen land, unexpected document proof, moral retribution without spoiling the ending.
 
 PART 3 — YOUTUBE DESCRIPTION IN ${targetLang.toUpperCase()}:
-• Hook Line, Context Paragraph, CTA, Pinned Question, 5 Hashtags (#western1930 #telenovela #venganza #justicia #rancho), and Chapter Timestamps.
+• Line 1 Hook (THE 15-30 SECOND RETENTION LOCK): First 8-12 words MUST echo the thumbnail claim word-for-word and open a new micro-question.
+• Context Paragraph, CTA, Pinned Question, 5 Hashtags (#western1930 #telenovela #venganza #justicia #rancho), and Chapter Timestamps.
 
 Return strictly valid JSON format matching the schema.
 `;

@@ -91,11 +91,76 @@ export interface PackagingInputs {
   summary3Lines: string;
 }
 
+export interface V7VillainQuoteCandidate {
+  quote: string;
+  realism_1_10: number;
+  anger_1_10: number;
+  total: number;
+}
+
+export interface V7ThumbnailCopySet {
+  storyGenreDetected?: string;
+  coreLocationDetected?: string;
+  coreRelationDetected?: string;
+  villainQuoteCandidatesScored?: V7VillainQuoteCandidate[];
+  villainQuoteSelected?: string;
+  setupWhite: string;
+  villainQuoteCyan: string;
+  heroReactionPink: string;
+  twistYellow: string;
+  payoffRed: string;
+  totalWordCount?: number;
+  mainWomanDynamic?: string;
+  backgroundSceneTurningPoint?: string;
+  circle1ScriptScene?: string;
+  circle2ScriptScene?: string;
+  circle3ScriptScene?: string;
+}
+
+export interface JusticeStampVariation {
+  id: number;
+  setup: string; // 4-6 words, first person, white
+  insult: string; // 4-6 words, ALL CAPS, cyan, most cruel quote
+  payoff: string; // action + specific time, yellow on red stamp (e.g., DIVORCED HIM AT 3AM)
+  totalWords: number;
+  ideogramPrompt: string;
+}
+
+export interface JusticeStampResult {
+  protagonistDescription?: string;
+  variations: JusticeStampVariation[];
+}
+
+export interface StoryWallLine {
+  lineNum: number;
+  text: string;
+  color: 'white' | 'cyan' | 'yellow' | 'pink' | 'yellow-bar' | 'red-bar';
+  role: 'hook-setup' | 'cruel-quote' | 'escalation' | 'payoff-bar';
+}
+
+export interface StoryWallVariation {
+  id: number;
+  lines: StoryWallLine[];
+  formattedLinesText: string;
+  bottomBar1Yellow: string; // Bottom bar 1: Yellow highlight bar with black text
+  bottomBar2Red: string; // Bottom bar 2: Red highlight bar with yellow text
+  ideogramPrompt: string;
+}
+
+export interface StoryWallResult {
+  protagonistDescription?: string;
+  variations: StoryWallVariation[];
+}
+
 export interface PackagingResult {
   preset: string;
   language?: string;
+  thumbnailPreset?: string;
   thumbnailPrompt: string;
   overlayTextSuggestion: string;
+  v7CopySet?: V7ThumbnailCopySet;
+  justiceStamp?: JusticeStampResult;
+  storyWall?: StoryWallResult;
   titles: {
     variantA: string; // Directa
     variantB: string; // Pregunta / Intriga

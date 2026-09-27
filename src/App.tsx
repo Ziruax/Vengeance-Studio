@@ -350,8 +350,8 @@ export default function App() {
     try {
       const styleToUse = state.imageStyle === ImageStyle.CUSTOM ? state.customStyle || 'cinematic' : state.imageStyle;
       
-      const hasTimestamps = state.text.includes('[') || state.text.includes('-->') || /^\s*\d+:\d+/m.test(state.text);
-      const scriptTask = (state.isAlreadyCleaned || isTimestamped || (isDynamicPacing && hasTimestamps)) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
+      const hasTimestamps = state.text.includes('[') || state.text.includes('-->') || /^\s*\d+:\d+/m.test(state.text) || /"(?:word|text|start)"\s*:/.test(state.text) || state.text.trim().startsWith('{');
+      const scriptTask = (state.isAlreadyCleaned || isTimestamped || isDynamicPacing) ? Promise.resolve(state.text) : extractSpokenScript(state.text);
       const characterTask = generateCharacterAndStyle(state.text, styleToUse, state.language);
 
       const [cleanScript, charAndStyle] = await Promise.all([
@@ -1088,10 +1088,9 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
             <div className="space-y-1.5 flex flex-col">
               <textarea 
                 className="w-full min-h-[220px] h-[250px] md:h-[270px] card-base bg-slate-900/50 p-4 text-xs text-slate-300 leading-relaxed focus:ring-1 focus:ring-red-600/50 outline-none font-mono custom-scroll resize-y" 
-                maxLength={100000}
                 placeholder={
                   state.dynamicPacingConfig?.enabled
-                    ? "Enter narrative script or word-timestamped text here...\n\nDynamic Retention Pacing will automatically generate fast cuts for the hook window and extended scenes for the story to cut image generation costs.\n\nExample:\nMaria tightened her blue rebozo as Don Rodolfo approached..."
+                    ? "Enter narrative script or word-timestamped text here (No character limit — paste full word-by-word JSON or timestamps)...\n\nDynamic Retention Pacing will automatically generate fast cuts for the hook window and extended scenes for the story to cut image generation costs.\n\nExample:\n[00:00.00] Maria [00:00.35] tightened [00:00.60] her [00:00.95] dusty [00:01.25] blue [00:01.50] rebozo..."
                     : state.scriptMode === 'timestamped'
                       ? "Enter a timestamped script here (each timestamp produces EXACTLY one visual prompt).\n\nExample:\n[00:00] First-person POV stick mom with ponytail, blue vest starts walking\n[00:01] Suddenly, a glowing red '50% DISCOUNT' tag drops in front of her\n[00:03] She gasps in surprise, body shaking with hand-drawn wobble lines"
                       : "Paste your narrative script here..."
@@ -1104,8 +1103,8 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                 <span className="font-mono text-amber-400 font-bold">
                   {beatCalc.beats} Planned {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
                 </span>
-                <span className={state.text.length >= 100000 ? "text-amber-500 font-bold" : ""}>
-                  {state.text.length.toLocaleString()} / 100,000 Chars
+                <span className={state.dynamicPacingConfig?.enabled ? "text-amber-400/90 font-mono font-bold" : "text-slate-500 font-mono"}>
+                  {state.text.length.toLocaleString()} Chars {state.dynamicPacingConfig?.enabled ? "(No Limit)" : ""}
                 </span>
               </div>
             </div>
