@@ -1,52 +1,57 @@
-import { GoogleGenAI, Modality, Type } from "@google/genai";
-import { PackagingInputs, PackagingResult, CharacterReference, V7ThumbnailCopySet, JusticeStampResult, JusticeStampVariation, StoryWallResult, StoryWallVariation, StoryWallLine } from "../types";
+import { PackagingInputs, PackagingResult, CharacterReference, V7ThumbnailCopySet, JusticeStampResult, JusticeStampVariation, StoryWallResult, StoryWallVariation, StoryWallLine, AntiBleedResult, UltraDense90WordResult, UltraDense90WordVariation, UnseenPastResult, UnseenPastCharacterSheet, UnseenPastTitleItem } from "../types";
 import { CHANNEL_PRESETS, DEFAULT_PACKAGING_INPUTS } from "./packagingPresets";
 import { parseScriptUnits } from "../lib/utils";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+const Type = {
+  OBJECT: "OBJECT",
+  ARRAY: "ARRAY",
+  STRING: "STRING",
+  NUMBER: "NUMBER",
+  INTEGER: "INTEGER",
+  BOOLEAN: "BOOLEAN",
+} as const;
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
-export const BACKUP_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.8-flash"];
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const BACKUP_MODELS = ["gemini-3.5-flash-lite"];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export interface GenerateContentParams {
+  model?: string;
+  contents: unknown;
+  config?: Record<string, unknown>;
+  signal?: AbortSignal;
+}
+
 /**
- * Robust generateContent caller with automatic model fallback for 503 / 429 capacity spikes.
+ * Calls the backend Express endpoint (/api/gemini/generate) which executes Gemini generation server-side.
  */
 export async function generateContentWithFallback(
-  params: Parameters<typeof ai.models.generateContent>[0]
+  params: GenerateContentParams
 ) {
-  const modelsToTry = [
-    params.model || GEMINI_MODEL,
-    ...BACKUP_MODELS
-  ];
-  const uniqueModels = Array.from(new Set(modelsToTry));
-  let lastError: any;
+  const response = await fetch("/api/gemini/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: params.model || GEMINI_MODEL,
+      contents: params.contents,
+      config: params.config,
+    }),
+    signal: params.signal,
+  });
 
-  for (let i = 0; i < uniqueModels.length; i++) {
-    const candidate = uniqueModels[i];
-    try {
-      return await ai.models.generateContent({
-        ...params,
-        model: candidate
-      });
-    } catch (err: any) {
-      lastError = err;
-      const errMsg = err?.message || String(err);
-      const isCapacityError = 
-        errMsg.includes("503") || 
-        errMsg.includes("high demand") || 
-        errMsg.includes("UNAVAILABLE") || 
-        errMsg.includes("429") || 
-        errMsg.includes("RESOURCE_EXHAUSTED");
-
-      console.warn(`[Vengeance Studio AI] Model ${candidate} failed (capacity=${isCapacityError}):`, errMsg);
-      if (!isCapacityError && i === uniqueModels.length - 1) {
-        throw err;
-      }
-    }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const errMsg =
+      typeof data?.error === "string" && data.error
+        ? data.error
+        : `Backend API error (${response.status})`;
+    throw new Error(errMsg);
   }
-  throw lastError;
+
+  return data;
 }
 
 /**
@@ -98,7 +103,9 @@ export const STYLE_DEFINITIONS: Record<string, string> = {
   'vaporwave': 'Retro 1980s synthwave vaporwave aesthetic, glowing neon grids, palm trees, Greco-Roman marble busts, sunset gradient skies in magenta and turquoise, CRT scanlines, surreal nostalgic dreamscapes.',
   'steampunk': 'Elaborate Victorian steampunk aesthetic, intricate brass clockwork gears, copper pipes venting steam, riveted iron architecture, leather and tweed garments, warm glowing Edison filaments and amber gas lamps, industrial neo-Victorian workshop.',
   'surrealist': 'Metaphysical surrealist painting inspired by Salvador Dali and René Magritte, impossible architectural perspectives, dreamlike spatial juxtapositions, crisp infinite horizons, symbolic motifs, uncanny atmospheric lighting.',
-  'minimalist': 'Sophisticated modern architectural minimalism, clean geometry, intentional negative space framing, natural architectural materials (raw concrete, blonde oak, linen), soft indirect natural daylight, carefully curated contextual environment props.'
+  'minimalist': 'Sophisticated modern architectural minimalism, clean geometry, intentional negative space framing, natural architectural materials (raw concrete, blonde oak, linen), soft indirect natural daylight, carefully curated contextual environment props.',
+  'cinematic-historical-engraving': 'Cinematic Historical Engraving. 18th and 19th-century copperplate engraving and Victorian woodcut illustration, exceptionally detailed crosshatching and fine etched linework, aged archival parchment paper texture with subtle fiber grain, dramatic chiaroscuro lighting, desaturated antique sepia, muted brown, deep charcoal black, aged bronze, and restrained dark crimson accents. Museum-quality historical archival artwork, cinematic 16:9 widescreen documentary composition, authentic historical architectural structures, period clothing fabrics and historically accurate tools and machinery. Strong foreground, middle-ground and background separation with atmospheric depth. Highly detailed etched surfaces, realistic human proportions and historically believable expressive faces. --no cartoon, no anime, no 3d render, no photorealistic photography, no plastic skin, no modern objects, no text, no captions, no watermarks',
+  'prehistoric-comparison': 'FINAL UNIFIED STYLE GUIDE FOR PREHISTORIC COMPARISON CHANNEL, 16:9 widescreen. Comparison video format: first show NORMAL human lifestyle (BLOCK A: NORMAL ONLY, large round white head, NO HAIR AT ALL, thin black stick limbs and spine, no hands, no feet, plain light-blue t-shirt and dark shorts only when required, CLEAN PAPER STICK WORLD with off-white paper background, pale light grey floor line, lots of empty space, modern props, max 1 modern background element), then show ANCIENT human comparison of the SAME action (BLOCK B: ANCIENT ONLY, rounded white face, messy spiky dark-brown hair with jagged tufts sticking up, thin black stick limbs and spine, no hands, no feet, brown animal-hide fur garment with darker spots and jagged bottom edge, WOBBLE PAPER STICK WORLD with warm orange paper texture sky, pale yellow paper ground, one wobbly black horizon line, lots of empty space, prehistoric props, max 1 ancient background element). RULE 1 - ONE CHARACTER PER IMAGE: NEVER put both NORMAL and ANCIENT in one image. SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D. Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing for both frames. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple.'
 };
 
 export const NEGATIVE_CONSTRAINTS: Record<string, string> = {
@@ -109,6 +116,8 @@ export const NEGATIVE_CONSTRAINTS: Record<string, string> = {
   'noir-90s': 'clear faces, direct eye contact, identifiable features, recognizable people, bright cheerful colors, flat lighting, empty void, white background',
   'stickman': 'photorealistic human faces, realistic 3D human anatomy, photographic textures, complex 3D rendering, blurry chaotic artifacts, empty blank void',
   'qalb-noor': 'bold black cartoon outlines, sketchy marker, doodle lines, cartoon outlines, detailed eyes, detailed mouth, human facial features, modern cluttered objects, photorealistic faces',
+  'cinematic-historical-engraving': 'cartoon artwork, anime, children book illustration, modern digital painting, photorealistic AI photography, steampunk aesthetics, fantasy architecture, modern clothing, modern machinery, futuristic objects, plastic skin, exaggerated facial expressions, graphic gore, unnecessary horror elements, watermarks, logos, captions, generated text, decorative borders',
+  'prehistoric-comparison': 'both characters in one image, giving NORMAL hair or fur, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames',
   'general': 'blurry, low quality, deformed anatomy, bad proportions, watermark, text labels, logo, blank empty background, missing environment, flat lighting'
 };
 
@@ -120,6 +129,19 @@ export const STYLE_METADATA: Record<string, {
   slots?: { name: string; pct: string; desc: string }[];
   thumbnailFormula?: string;
 }> = {
+  'prehistoric-comparison': {
+    name: 'Prehistoric Comparison (Normal vs Ancient Stick)',
+    formula: '16:9 widescreen, Big Head Stick Ratio, flat colors only, no shading, no gradients, no shadows, no 3D. ONE CHARACTER PER IMAGE ONLY: Block A (NORMAL ONLY, bald large round white head, light-blue t-shirt & dark shorts if needed, CLEAN PAPER STICK WORLD off-white background & pale grey floor line) OR Block B (ANCIENT ONLY, spiky dark-brown hair tufts, brown spotted animal-hide fur garment, WOBBLE PAPER STICK WORLD warm orange sky, pale yellow ground, wobbly black horizon line). Character centered, full stick body visible, eye-level camera.',
+    negative: 'both characters in one image, giving NORMAL hair or fur, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames',
+    settings: '16:9 widescreen, Flat colors only, Big Head Stick Ratio, One character per frame (NORMAL ONLY or ANCIENT ONLY), Eye-level centered framing'
+  },
+  'cinematic-historical-engraving': {
+    name: 'Cinematic Historical Engraving (The Unseen Past)',
+    formula: 'Cinematic Historical Engraving. 18th and 19th-century copperplate engraving and Victorian woodcut illustration, exceptionally detailed crosshatching and fine etched linework, aged archival parchment paper texture, dramatic chiaroscuro lighting, deep charcoal black, warm aged parchment, desaturated antique sepia, muted bronze, restrained dark crimson accents. 16:9 widescreen museum-quality historical illustration. --no cartoon, no anime, no modern objects, no text, no captions, no watermarks',
+    negative: 'cartoon artwork, anime, children book illustration, modern digital painting, photorealistic AI photography, steampunk, fantasy, modern clothing, modern machinery, plastic skin, graphic gore, watermarks, logos, captions, generated text, decorative borders',
+    settings: '16:9 widescreen, 18th/19th-C. Copperplate Engraving, Victorian Woodcut, Charcoal & Aged Parchment, Chiaroscuro lighting, Zero generated text in image, Cinzel typography',
+    thumbnailFormula: '16:9 high-contrast historical documentary thumbnail, Cinematic Historical Engraving style, fine copperplate etching and Victorian woodcut crosshatching on aged parchment, deep charcoal shadows, antique sepia, muted bronze highlights, restrained dark crimson accents. ONE dominant visual subject occupying 35-60% of frame showing [DANGEROUS HISTORICAL CONFLICT / DANGER], dramatic chiaroscuro lighting with strong directional light and deep readable shadows. Clean intentional negative space on opposite side for Cinzel typography. Ultra high contrast at mobile screen size, museum-quality archival art --no text, no words, no captions, no logos, no watermarks, 1280x720 --ar 16:9'
+  },
   'finance-sketchnote': {
     name: 'Finance Sketchnote',
     formula: 'Finance sketchnote storyboard scene, perfectly straight-on front-facing flat perpendicular camera view directly facing the notebook page, eye-level flat perspective, zero camera tilt. SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, proper straight-on front-facing pose looking directly forward at the camera with both dot eyes looking straight ahead, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture. 100% identical uniform flat neutral bright studio lighting across the entire page, completely even diffuse illumination, zero directional shadows. SCENE ACTION: [YOUR ACTION e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[YOUR TEXT e.g. BROKE BEFORE MONTH END?!]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k',
@@ -243,6 +265,7 @@ function createFallbackPrompt(
   const isFinanceSketchnote = style === 'finance-sketchnote';
   const isQalbNoor = style === 'qalb-noor';
   const isStickman = style === 'stickman';
+  const isPrehistoricComparison = style === 'prehistoric-comparison';
   const isTelenovela = style === 'telenovela-drama';
 
   const continuityClause = previousPrompt 
@@ -352,6 +375,21 @@ function createFallbackPrompt(
     const boldText = shortText ? `${shortText}?!` : 'FINANCIAL GOALS?!';
     const actionSnippet = cleanSnippet || 'sitting at desk writing budget with calculator';
     return `Finance sketchnote storyboard scene, perfectly straight-on front-facing flat perpendicular camera view directly facing the notebook page, eye-level flat perspective, zero camera tilt. SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, proper straight-on front-facing pose looking directly forward at the camera with both dot eyes looking straight ahead, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture. 100% identical uniform flat neutral bright studio lighting across the entire page, completely even diffuse illumination, zero directional shadows. SCENE ACTION: ${actionSnippet}, mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[${boldText}]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k`;
+  }
+
+  if (isPrehistoricComparison) {
+    const cleanSnippet = (text || '').replace(/[#*"\n\r]+/g, ' ').trim().slice(0, 120) || 'Performing daily routine and smiling';
+    const isExplicitAncient = /\b(ancient|caveman|prehistoric|cave|mammoth|spear|fire pit|stone age|flint|cavernícola|prehistórico|cueva|antiguo|mamut)\b/i.test(cleanSnippet);
+    const isExplicitNormal = /\b(modern|normal|today|stove|microwave|apartment|laptop|phone|kitchen|car|office|hoy|moderno|estufa|departamento)\b/i.test(cleanSnippet);
+    const useAncient = isExplicitAncient ? true : isExplicitNormal ? false : (beatIndex % 2 === 1);
+    const pairNum = String(Math.floor(beatIndex / 2) + 1).padStart(2, '0');
+    const compId = `COMP-SCENE-${pairNum}`;
+
+    if (useAncient) {
+      return `16:9 widescreen, COMPARISON ID: ${compId}, COMPARISON TOPIC: ${cleanSnippet}, SAME ACTION: ${cleanSnippet}, SAME SHOT TYPE: Medium Shot, SAME EXPRESSION: expressive and engaged. WHO IS IN SCENE: ANCIENT ONLY, ONE CHARACTER ONLY. CHARACTER: ANCIENT stick figure with rounded white face, messy spiky dark-brown hair with jagged tufts sticking up, simple black eyes, eyebrows and one expressive mouth line, thin black stick arms, legs and body, one thin line for spine, no hands, no feet, primitive brown animal-hide fur garment with darker spots and jagged bottom edge (NEVER modern t-shirt, shorts, or bald head). WORLD: WOBBLE PAPER STICK WORLD, warm orange paper texture sky, pale yellow paper ground, one wobbly black horizon line, lots of empty space, prehistoric world, prehistoric props. ACTION: ${cleanSnippet}. PROP: prehistoric equivalent prop matching action. BACKGROUND: max 1 ancient element (cave entrance, acacia tree, brown log, or rock). SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face; humans stay simple. AVOID: both characters in one image, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames.`;
+    }
+
+    return `16:9 widescreen, COMPARISON ID: ${compId}, COMPARISON TOPIC: ${cleanSnippet}, SAME ACTION: ${cleanSnippet}, SAME SHOT TYPE: Medium Shot, SAME EXPRESSION: expressive and engaged. WHO IS IN SCENE: NORMAL ONLY, ONE CHARACTER ONLY. CHARACTER: NORMAL stick figure with large round white head, clean white face, NO HAIR AT ALL, simple black eyes and expressive facial features, eyebrows and one expressive mouth line, thin black line arms, legs and body, one thin line for spine, no hands, no feet, clean black outlines, smooth thin lines, plain light-blue t-shirt and dark shorts (NEVER hair, fur, animal-hide, or caveman features). WORLD: CLEAN PAPER STICK WORLD, clean off-white paper background, pale light grey floor line, lots of empty space, modern world, modern props. ACTION: ${cleanSnippet}. PROP: modern everyday prop matching action. BACKGROUND: max 1 modern element (kitchen shelf, window, or door). SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face; humans stay simple. AVOID: both characters in one image, giving NORMAL hair or fur, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames.`;
   }
 
   if (isStickman) {
@@ -570,6 +608,7 @@ export async function generateImagePrompts(
   const isFacelessSilhouette = style === 'faceless-silhouette';
   const isFinanceSketchnote = style === 'finance-sketchnote';
   const isStickman = style === 'stickman';
+  const isPrehistoricComparison = style === 'prehistoric-comparison';
   const isQalbNoor = style === 'qalb-noor';
   const isTelenovela = style === 'telenovela-drama';
 
@@ -613,10 +652,11 @@ export async function generateImagePrompts(
         if (signal?.aborted) throw new Error("Aborted");
         const response = await generateContentWithFallback({
           model: GEMINI_MODEL,
+          signal,
           contents: `Full Narrative Content (Context Only): "${script.length > 500000 ? script.substring(0, 500000) : script}". 
           
           TASK: Create EXACTLY ${currentBatch.length} strictly synchronized, sequentially chained, production-ready image generation prompts for ONLY these specific timestamps: ${currentBatch.join('s, ')}s.
-          Every prompt must be a self-contained, complete visual description (55-80 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
+          ${isPrehistoricComparison ? 'Each prompt MUST strictly follow the complete PREHISTORIC COMPARISON UNIFIED STYLE GUIDE format (Block A NORMAL ONLY or Block B ANCIENT ONLY, never both characters in one image).' : 'Every prompt must be a self-contained, complete visual description (55-80 words) ready to be directly input into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.'}
 
           SPECIFIC SCRIPT LINES TO ILLUSTRATE FOR EACH BEAT IN THIS BATCH:
           ${batchScriptDetails}
@@ -682,7 +722,18 @@ The preceding batch ended at [${lastResult.timestamp}s] with this exact visual p
 THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK UP DIRECTLY FROM THIS EXACT VISUAL MOMENT AND SETTING, continuing the subject's ongoing action and maintaining the exact same room, lighting, wardrobe, and props!` : ''}
 
           MANDATORY PRODUCTION-READY PROMPT FORMAT:
-          Each prompt must be a self-contained, highly descriptive text-to-image prompt (55-80 words) that naturally integrates:
+          ${isPrehistoricComparison ? `PREHISTORIC COMPARISON CHANNEL — FINAL UNIFIED STYLE GUIDE (16:9 widescreen — HIGHEST PRIORITY, OVERRIDES GENERIC CONTINUITY/CAMERA VARIATION RULES):
+          1. CHANNEL FORMAT & COMPARISON PAIRING:
+             - Comparison video: First show NORMAL human lifestyle (BLOCK A), then show ANCIENT human comparison of the SAME action (BLOCK B).
+             - If a script line describes a modern/normal moment, output BLOCK A (NORMAL ONLY). If it describes a prehistoric/ancient moment, output BLOCK B (ANCIENT ONLY). If the script lists actions or scenes to compare, pair consecutive beats with the SAME COMPARISON ID (e.g. COMP-COOKING-01), SAME TOPIC, SAME ACTION, SAME SHOT TYPE (e.g. Medium Shot), and SAME EXPRESSION—first NORMAL ONLY, then ANCIENT ONLY!
+          2. RULE 1 - ONE CHARACTER PER IMAGE (NON-NEGOTIABLE):
+             - Each image has ONLY ONE character. NEVER generate both NORMAL and ANCIENT in the same image.
+             - If prompt is NORMAL ONLY, strictly do NOT mention or add ANCIENT. If prompt is ANCIENT ONLY, strictly do NOT mention or add NORMAL.
+          3. BLOCK A FORMAT (USE FOR NORMAL FRAME ONLY):
+             "16:9 widescreen, COMPARISON ID: [COMP-TOPIC-XX], COMPARISON TOPIC: [Topic], SAME ACTION: [Action], SAME SHOT TYPE: [e.g. Medium Shot], SAME EXPRESSION: [e.g. happy and relaxed], WHO IS IN SCENE: NORMAL ONLY, ONE CHARACTER ONLY, CHARACTER: NORMAL stick figure with large round white head, clean white face, NO HAIR AT ALL, simple black eyes and expressive facial features, eyebrows and one expressive mouth line, thin black line arms, legs and body, one thin line for spine, no hands, no feet, clean black outlines, smooth thin lines, simple clothing only when required (plain light-blue t-shirt and dark shorts), NEVER give him hair, fur, animal-hide, or caveman features. WORLD: CLEAN PAPER STICK WORLD, clean off-white paper background, pale light grey floor line, lots of empty space, modern world, modern props. ACTION: [SAME ACTION]. PROP: [Modern version, e.g. stove, pot, bowl of noodles]. BACKGROUND: [Max 1 modern element: kitchen shelf, window, or door]. SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing for both frames. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple. AVOID: both characters in one image, giving NORMAL hair or fur, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames."
+          4. BLOCK B FORMAT (USE FOR ANCIENT FRAME ONLY):
+             "16:9 widescreen, COMPARISON ID: [SAME COMP-TOPIC-XX as paired Normal frame], COMPARISON TOPIC: [Topic], SAME ACTION: [SAME ACTION], SAME SHOT TYPE: [SAME SHOT TYPE], SAME EXPRESSION: [SAME EXPRESSION], WHO IS IN SCENE: ANCIENT ONLY, ONE CHARACTER ONLY, CHARACTER: ANCIENT stick figure with rounded white face, messy spiky dark-brown hair with jagged tufts sticking up, simple black eyes, eyebrows and one expressive mouth line, thin black stick arms, legs and body, one thin line for spine, no hands, no feet, primitive animal-hide fur garment with jagged bottom edge, brown with darker spots, NEVER give him modern t-shirt, shorts, or bald head. WORLD: WOBBLE PAPER STICK WORLD, warm orange paper texture sky, pale yellow paper ground, one wobbly black horizon line, lots of empty space, prehistoric world, prehistoric props. ACTION: [SAME ACTION]. PROP: [Ancient version, e.g. fire pit, stick with giant meat]. BACKGROUND: [Max 1 ancient element: cave entrance, acacia tree, brown log, or rock]. SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing for both frames. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple. AVOID: both characters in one image, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames."
+          - NO TEXT: Strictly NO letters, speech bubbles, or numbers inside the generated image itself.` : `Each prompt must be a self-contained, highly descriptive text-to-image prompt (55-80 words) that naturally integrates:
           1. Setting Anchor: The exact master environment name and its fixed architectural/lighting details.
           2. Character Presence & Wardrobe: Exact canonical names in ALL CAPS with signature clothing colors and items.
           3. Continuing Action & Emotion: Exact posture and physical progression from the previous beat, specifically illustrating the script line.
@@ -710,7 +761,7 @@ THE VERY FIRST PROMPT OF THIS CURRENT BATCH (at ${currentBatch[0]}s) MUST PICK U
              NEGATIVE CONSTRAINTS (MANDATORY): no angled shot, no tilted camera, no perspective tilt, no dynamic Dutch angle, no side profile, no turned head, no turned away, no girl, no female features, no bun, no photorealistic, no changing lighting, no directional sunlight, no moody lighting, no dramatic shadows, no uneven light, no dark corners, no other colors except black and mint green #A8E5A0` : isTelenovela ? `5. TELENOVELA DRAMA MANDATORY PROMPT FORMULA:
              Every single prompt MUST strictly follow this exact user formula:
              [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `5. Qalb Noor Specifics: Minimalist sacred geometry, faceless silhouette in hooded thobe, glowing heart light in chest, midnight blue / warm sand wash with 10% opacity 8-pointed stars, tiny gold crescent in bottom center.` : isStickman ? `5. Stickman Specifics: High-end 2D hand-drawn stickman animation, bold ink outlines, vibrant color-blocked accessories, detailed 2D illustrated background environment with perspective floor lines and room props, dynamic wobble lines, 9:16 portrait format.` : `5. Cinematic Specifics: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
-          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}
+          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}`}
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
@@ -861,6 +912,7 @@ export async function generateTimestampedImagePrompts(
   const isFacelessSilhouette = style === 'faceless-silhouette';
   const isFinanceSketchnote = style === 'finance-sketchnote';
   const isStickman = style === 'stickman';
+  const isPrehistoricComparison = style === 'prehistoric-comparison';
   const isQalbNoor = style === 'qalb-noor';
   const isTelenovela = style === 'telenovela-drama';
 
@@ -901,9 +953,10 @@ export async function generateTimestampedImagePrompts(
         if (signal?.aborted) throw new Error("Aborted");
         const response = await generateContentWithFallback({
           model: GEMINI_MODEL,
+          signal,
           contents: `Full Storyboard Conversion Request.
           
-          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt (55-80 words). Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
+          TASK: Convert each of the following specific timestamped moments/actions into exactly ONE complete, production-ready, strictly synchronized text-to-image prompt${isPrehistoricComparison ? ' strictly following the complete PREHISTORIC COMPARISON UNIFIED STYLE GUIDE format (Block A NORMAL ONLY or Block B ANCIENT ONLY, never both characters in one image)' : ' (55-80 words)'}. Each timestamp MUST have exactly one corresponding text-to-image prompt that brings that timestamp's narrative action to life.
           Every prompt must be self-contained and immediately ready to be pasted into Midjourney, Flux, Stable Diffusion, or DALL-E to generate a production-ready image.
           
           TIMESTAMPS AND SCRIPT LINES TO CONVERT:
@@ -971,7 +1024,18 @@ The previous batch ended at [${lastResult.timestamp}s] with this exact prompt:
 THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PICK UP DIRECTLY FROM THIS EXACT MOMENT, ACTION, AND SETTING, continuing smoothly without visual disconnect!` : ''}
 
           MANDATORY PRODUCTION-READY PROMPT REQUIREMENTS:
-          1. MANDATORY RELEVANT BACKGROUND & ENVIRONMENT:
+          ${isPrehistoricComparison ? `PREHISTORIC COMPARISON CHANNEL — FINAL UNIFIED STYLE GUIDE (16:9 widescreen — HIGHEST PRIORITY, OVERRIDES GENERIC BACKGROUND/CAMERA VARIATION RULES):
+          1. CHANNEL FORMAT & COMPARISON PAIRING:
+             - Comparison video: First show NORMAL human lifestyle (BLOCK A), then show ANCIENT human comparison of the SAME action (BLOCK B).
+             - Match each timestamped script line to BLOCK A (NORMAL ONLY) or BLOCK B (ANCIENT ONLY). If the script presents paired comparisons, share the exact same COMPARISON ID (e.g. COMP-COOKING-01), COMPARISON TOPIC, SAME ACTION, SAME SHOT TYPE (e.g. Medium Shot), and SAME EXPRESSION across both the Normal frame and the Ancient frame!
+          2. RULE 1 - ONE CHARACTER PER IMAGE (NON-NEGOTIABLE):
+             - Each image has ONLY ONE character. NEVER generate both NORMAL and ANCIENT in the same image.
+             - If prompt is NORMAL ONLY, strictly do NOT mention or add ANCIENT. If prompt is ANCIENT ONLY, strictly do NOT mention or add NORMAL.
+          3. BLOCK A FORMAT (USE FOR NORMAL FRAME ONLY):
+             "16:9 widescreen, COMPARISON ID: [COMP-TOPIC-XX], COMPARISON TOPIC: [Topic], SAME ACTION: [Action], SAME SHOT TYPE: [e.g. Medium Shot], SAME EXPRESSION: [e.g. happy and relaxed], WHO IS IN SCENE: NORMAL ONLY, ONE CHARACTER ONLY, CHARACTER: NORMAL stick figure with large round white head, clean white face, NO HAIR AT ALL, simple black eyes and expressive facial features, eyebrows and one expressive mouth line, thin black line arms, legs and body, one thin line for spine, no hands, no feet, clean black outlines, smooth thin lines, simple clothing only when required (plain light-blue t-shirt and dark shorts), NEVER give him hair, fur, animal-hide, or caveman features. WORLD: CLEAN PAPER STICK WORLD, clean off-white paper background, pale light grey floor line, lots of empty space, modern world, modern props. ACTION: [SAME ACTION]. PROP: [Modern version, e.g. stove, pot, bowl of noodles]. BACKGROUND: [Max 1 modern element: kitchen shelf, window, or door]. SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing for both frames. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple. AVOID: both characters in one image, giving NORMAL hair or fur, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames."
+          4. BLOCK B FORMAT (USE FOR ANCIENT FRAME ONLY):
+             "16:9 widescreen, COMPARISON ID: [SAME COMP-TOPIC-XX as paired Normal frame], COMPARISON TOPIC: [Topic], SAME ACTION: [SAME ACTION], SAME SHOT TYPE: [SAME SHOT TYPE], SAME EXPRESSION: [SAME EXPRESSION], WHO IS IN SCENE: ANCIENT ONLY, ONE CHARACTER ONLY, CHARACTER: ANCIENT stick figure with rounded white face, messy spiky dark-brown hair with jagged tufts sticking up, simple black eyes, eyebrows and one expressive mouth line, thin black stick arms, legs and body, one thin line for spine, no hands, no feet, primitive animal-hide fur garment with jagged bottom edge, brown with darker spots, NEVER give him modern t-shirt, shorts, or bald head. WORLD: WOBBLE PAPER STICK WORLD, warm orange paper texture sky, pale yellow paper ground, one wobbly black horizon line, lots of empty space, prehistoric world, prehistoric props. ACTION: [SAME ACTION]. PROP: [Ancient version, e.g. fire pit, stick with giant meat]. BACKGROUND: [Max 1 ancient element: cave entrance, acacia tree, brown log, or rock]. SHARED STYLE LOCK: Flat colors only, no shading, no gradients, no shadows, no 3D, Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, same camera angle and framing for both frames. LIVING PROPS RULE: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple. AVOID: both characters in one image, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames."
+          - NO TEXT: Strictly NO letters, speech bubbles, or numbers inside the generated image itself.` : `1. MANDATORY RELEVANT BACKGROUND & ENVIRONMENT:
              - Every single prompt MUST include a rich, detailed, contextual background setting directly derived from the narrative script (e.g., kitchen with cabinets and dirty dishes; dark rain-soaked street with flickering streetlamps; modern courtroom with wooden benches; cozy living room with couch and family photos; high-school hallway with lockers).
              - NEVER generate an empty white void, blank backdrop, or missing background. Describe room architecture, wall textures, flooring, furniture, windows, weather, and environmental background objects with spatial depth (foreground, midground, and background layers).
           2. PRIMARY SUBJECT & DYNAMIC ACTION:
@@ -1001,7 +1065,7 @@ THE VERY FIRST PROMPT OF THIS NEW BATCH (at ${currentBatch[0].seconds}s) MUST PI
               Every single prompt MUST strictly follow this exact user formula:
               Finance sketchnote storyboard scene, perfectly straight-on front-facing flat perpendicular camera view directly facing the notebook page, eye-level flat perspective, zero camera tilt. SAME recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, proper straight-on front-facing pose looking directly forward at the camera with both dot eyes looking straight ahead, stick legs, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture. 100% identical uniform flat neutral bright studio lighting across the entire page, completely even diffuse illumination, zero directional shadows. SCENE ACTION: [SPECIFIC ACTION illustrating script line e.g. holding empty wallet with moths flying out / sitting at desk writing budget with calculator / hugging big piggy bank / checking credit bill], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[SHORT PUNCHY PHRASE OR TITLE RELATING TO THIS BEAT IN ALL CAPS]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k
               NEGATIVE CONSTRAINTS (MANDATORY): no angled shot, no tilted camera, no perspective tilt, no dynamic Dutch angle, no side profile, no turned head, no turned away, no girl, no female features, no bun, no photorealistic, no changing lighting, no directional sunlight, no moody lighting, no dramatic shadows, no uneven light, no dark corners, no other colors except black and mint green #A8E5A0` : isTelenovela ? `- Telenovela Drama Illustration (MANDATORY FORMULA): Every single prompt MUST strictly follow this exact user formula: [SCENE IN ENGLISH: who is in frame with canonical name and locked wardrobe + where exact master environment + raw emotion and dramatic action illustrating script line], emotional drama illustration, telenovela style, semi-realistic digital painting, soft cinematic lighting, warm interior lamp + blue evening window light, expressive faces, modern home interior, detailed brush texture, watercolor and oil blend, dramatic mood, 16:9 --no photorealistic, no 3d render, no real photo` : isQalbNoor ? `- Qalb Noor: Minimalist sacred geometry illustration, soft digital painting, smooth light gradients, thin gold linework, elegant faceless human silhouette in flowing hooded thobe, glowing heart light in chest with soft volumetric light rays, deep gradient background wash (Midnight Blue #0B1D3A or Warm Sand #E8DCC4) with faint 10% opacity Islamic 8-pointed star geometry, tiny gold crescent moon in bottom center, 16:9 aspect ratio.` : isStickman ? `- Stickman: High-end 2D hand-drawn stickman animation keyframe, dynamic medium shot or first-person POV. Hand-drawn clean solid-line 2D stick figures with circular heads and thin stick limbs. Vibrant solid color-blocked accessories (e.g. blue vest, red cap, green tie) and key props. FULL 2D CONTEXTUAL ANIMATED BACKGROUND: Include a detailed, hand-drawn 2D animated environment matching the scene (e.g. 2D illustrated kitchen with counter, refrigerator and dishes; 2D office cubicle with computer monitor; 2D street with storefronts) with floor perspective lines and room props. Dynamic animation wobble lines or motion accents, clean vector cel aesthetic, 9:16 portrait format.` : `- Cinematic: 35mm film photograph, realistic film grain, master color grading, authentic surfaces, high contrast, atmospheric depth, 8k resolution, no text, no watermark.`}
-          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}
+          ${isFinanceSketchnote ? '- HANDWRITTEN TEXT: Include handwritten bold text in quotes with mint green highlighter behind matching the beat action.' : '- NO TEXT: Strictly NO letters or numbers in the visuals.'}`}
           
           Output as JSON array of { "timestamp": number, "prompt": string }.`,
           config: {
@@ -1104,6 +1168,7 @@ export async function generateCharacterAndStyle(
   const isMexicanWestern = baseStyle === 'mexican-western-1930s';
   const isFacelessSilhouette = baseStyle === 'faceless-silhouette';
   const isStickman = baseStyle === 'stickman';
+  const isPrehistoricComparison = baseStyle === 'prehistoric-comparison';
   const isQalbNoor = baseStyle === 'qalb-noor';
   const isTelenovela = baseStyle === 'telenovela-drama';
   const isFinanceSketchnote = baseStyle === 'finance-sketchnote';
@@ -1149,18 +1214,23 @@ export async function generateCharacterAndStyle(
         * For first-person narratives ("I woke up...", "I walked outside...", "my mother told me..."), name the narrator explicitly (e.g. "PROTAGONIST_LEO" or their story name) and provide their character profile.
         * If a character is unnamed in the text (e.g. "an old beggar", "a young boy"), give them a distinct, fixed uppercase name (e.g. "OLD_BEGGAR", "BOY_TIM") so prompts can call them consistently.
         * For Stickman style: Name them clearly by role or accessory (e.g. "STICK_MOM", "STICK_BOY", "STICK_BOSS").
+        * For Prehistoric Comparison style: Output EXACTLY TWO mutually-exclusive characters: "NORMAL_HUMAN" and "ANCIENT_HUMAN" (they NEVER appear together in one image).
         * For Finance Sketchnote style: Name the recurring mascot "STICK_FIGURE_MASCOT" (gender-neutral stick figure with backwards baseball cap and hoodie, dot eyes, stick legs).
         * For Qalb Noor style: Use spiritual archetypes (e.g. "THE_SEEKER", "THE_GUIDE").
       - MANDATORY LOCKED DRESS COLOR & OUTFIT SPECIFICATION (CRITICAL CONTINUITY MANDATE):
         * For EVERY character, you MUST define an authoritative, locked outfit with SPECIFIC, UNAMBIGUOUS DRESS & CLOTHING COLORS (e.g., dressColor: "Navy Blue & Crisp White" or "Crimson Red & Charcoal Black").
         * Specify outfit: Exact garments and clothing pieces (e.g. "Tailored navy-blue blazer over crisp white shirt, dark tailored trousers, and polished black shoes").
         * This exact dress color and clothing combination is MANDATORY so AI image generators (Midjourney, Flux, SDXL) will never randomly swap clothing colors between beats!
-        * ${isMexicanWestern ? `MEXICAN TELENOVELA WESTERN 1930s: Protagonist is ALWAYS the same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. Antagonists/supporting cast: Authentic 1930s Mexican rancho characters (hacienda patrons in tailored suits/charro attire, ranch hands in dusty work clothes, older matriarchs in rebozos).` : isFacelessSilhouette ? `FACELESS SILHOUETTE: Faceless subjects. Describe hair color/style viewed strictly from behind, body posture/silhouette, and locked wardrobe/dress color from back view or hands. STRICTLY NO frontal faces, no facial features, no eyes. All characters are viewed from behind, as full black silhouettes, or through their hands.` : isTelenovela ? `TELENOVELA DRAMA: Expressive faces with dramatic emotional features (tears, furrowed brows, shock, confrontational scowls), semi-realistic digital painting with watercolor and oil blend texture. Specify contemporary stylish clothing with vivid locked dress colors and detailed fabric textures.` : isFinanceSketchnote ? `FINANCE SKETCHNOTE: Recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, drawn with black 0.5mm fineliner pen wobbly hand-drawn lines. MUST ALWAYS be drawn in proper straight-on front-facing pose looking directly forward at the camera with both dot eyes facing straight ahead. Centered front view, no side profile, no turned head. Consistent neutral character identical in every scene. Locked wardrobe: hoodie, backwards baseball cap, mint green highlighter #A8E5A0 accents only.` : isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
+        * ${isMexicanWestern ? `MEXICAN TELENOVELA WESTERN 1930s: Protagonist is ALWAYS the same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. Antagonists/supporting cast: Authentic 1930s Mexican rancho characters (hacienda patrons in tailored suits/charro attire, ranch hands in dusty work clothes, older matriarchs in rebozos).` : isFacelessSilhouette ? `FACELESS SILHOUETTE: Faceless subjects. Describe hair color/style viewed strictly from behind, body posture/silhouette, and locked wardrobe/dress color from back view or hands. STRICTLY NO frontal faces, no facial features, no eyes. All characters are viewed from behind, as full black silhouettes, or through their hands.` : isTelenovela ? `TELENOVELA DRAMA: Expressive faces with dramatic emotional features (tears, furrowed brows, shock, confrontational scowls), semi-realistic digital painting with watercolor and oil blend texture. Specify contemporary stylish clothing with vivid locked dress colors and detailed fabric textures.` : isFinanceSketchnote ? `FINANCE SKETCHNOTE: Recurring gender-neutral stick figure mascot: simple stick figure with backwards baseball cap and hoodie, dot eyes, stick legs, drawn with black 0.5mm fineliner pen wobbly hand-drawn lines. MUST ALWAYS be drawn in proper straight-on front-facing pose looking directly forward at the camera with both dot eyes facing straight ahead. Centered front view, no side profile, no turned head. Consistent neutral character identical in every scene. Locked wardrobe: hoodie, backwards baseball cap, mint green highlighter #A8E5A0 accents only.` : isPrehistoricComparison ? `PREHISTORIC COMPARISON: Strictly two separate single-frame characters (NEVER in the same frame):
+          1) "NORMAL_HUMAN": NORMAL stick figure with large round white head, clean white face, NO HAIR AT ALL, simple black eyes, eyebrows, one expressive mouth line, thin black line arms, legs and spine, no hands, no feet, clean black outlines, plain light-blue t-shirt & dark shorts when required (dressColor: "Light Blue & Dark Charcoal", outfit: "Plain light-blue t-shirt and dark shorts; NEVER hair, fur, animal-hide, or caveman features").
+          2) "ANCIENT_HUMAN": ANCIENT stick figure with rounded white face, messy spiky dark-brown hair with jagged tufts sticking up, simple black eyes, eyebrows, one expressive mouth line, thin black stick limbs and spine, no hands, no feet (dressColor: "Earthy Brown & Dark Spots", outfit: "Primitive animal-hide fur garment with jagged bottom edge, brown with darker spots; NEVER modern t-shirt, shorts, or bald head").` : isQalbNoor ? `QALB NOOR: Faceless silhouette in flowing hooded thobe, no facial features, radiant glowing heart orb in chest with golden volumetric rays.` : isStickman ? `STICKMAN: High-end 2D hand-drawn stick figure with clean circular head and thin stick limbs. Describe distinct solid color-blocked accessory or head color (e.g. "Black hand-drawn stick figure wearing a vibrant bright blue vest, red baseball cap, and white sneakers") to make them instantly recognizable.` : `PHYSICALITY: Realistic facial characteristics, haircut, and specific clothing fabrics.`}
       - STRICT PROHIBITION: FORBIDDEN from using names or likenesses of real celebrities.
 
       TASK 2: MASTER SCENE ENVIRONMENTS (BACKGROUND SYNCHRONIZATION BLUEPRINT)
       Identify EVERY distinct location or setting where action occurs in the narrative (e.g., "SALA_ESTAR", "COCINA", "RECAMARA", "COMEDOR").
-      ${isMexicanWestern ? `CRITICAL MANDATE: Environments MUST be authentic 1930s Mexican rancho settings (old adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background, sun-baked courtyards, rustic haciendas, candlelit adobe rooms). Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. Earthy palette only: dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky.` : isFacelessSilhouette ? `CRITICAL MANDATE: Environments MUST be authentic small Mexican middle-class house interiors (sala, cocina, recámara, comedor with warm natural light, wooden table, Talavera pottery, plaster walls, authentic Mexican domestic touches). STRICTLY FORBIDDEN from generating US luxury mansions or modern luxury interiors!` : isFinanceSketchnote ? `CRITICAL MANDATE: Environments MUST be off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, shot with straight-on perpendicular front-facing camera angle directly facing the page (flat perspective, zero tilt). Lighting MUST be 100% identical flat uniform neutral bright studio lighting with zero changing shadows across all scenes, surrounded by small doodle icons (coins, wallet, calendar, piggy bank, calculator, bills, arrows).` : ''}
+      ${isMexicanWestern ? `CRITICAL MANDATE: Environments MUST be authentic 1930s Mexican rancho settings (old adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background, sun-baked courtyards, rustic haciendas, candlelit adobe rooms). Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. Earthy palette only: dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky.` : isFacelessSilhouette ? `CRITICAL MANDATE: Environments MUST be authentic small Mexican middle-class house interiors (sala, cocina, recámara, comedor with warm natural light, wooden table, Talavera pottery, plaster walls, authentic Mexican domestic touches). STRICTLY FORBIDDEN from generating US luxury mansions or modern luxury interiors!` : isFinanceSketchnote ? `CRITICAL MANDATE: Environments MUST be off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, shot with straight-on perpendicular front-facing camera angle directly facing the page (flat perspective, zero tilt). Lighting MUST be 100% identical flat uniform neutral bright studio lighting with zero changing shadows across all scenes, surrounded by small doodle icons (coins, wallet, calendar, piggy bank, calculator, bills, arrows).` : isPrehistoricComparison ? `CRITICAL MANDATE: Define EXACTLY TWO worlds:
+        1) "CLEAN_PAPER_STICK_WORLD" (NORMAL ONLY): Clean off-white paper background, pale light grey floor line, lots of empty space, modern world, modern props, max 1 modern background element (kitchen shelf, window, or door).
+        2) "WOBBLE_PAPER_STICK_WORLD" (ANCIENT ONLY): Warm orange paper texture sky, pale yellow paper ground, one wobbly black horizon line, lots of empty space, prehistoric world, prehistoric props, max 1 ancient background element (cave entrance, acacia tree, brown log, or rock).` : ''}
       For each location, create an exhaustive, authoritative visual blueprint with fixed architecture, materials, and permanent props:
       - Name: Clean uppercase identifier (e.g., "SARAH_KITCHEN", "RAINY_AVENUE").
       - Visual Details: Exhaustive description of room layout, walls (materials, colors, wallpapers), flooring, ceiling, permanent furniture pieces (tables, counters, chairs), window positions, permanent props, and lighting source/angle (e.g. "Warm suburban kitchen with pale sage-green shaker cabinets, white subway tile backsplash, dark walnut butcher-block counter, stainless steel sink under left-side double-hung window with warm morning sunlight casting window-frame shadows onto black-and-white checkered linoleum floor").
@@ -1185,7 +1255,12 @@ export async function generateCharacterAndStyle(
         * Lighting: 100% identical flat uniform neutral bright studio lighting across the entire page, completely even diffuse illumination, zero directional shadows, no lighting changes between scenes.
         * Master Style: Finance sketchnote storyboard scene, SAME recurring gender-neutral stick figure mascot with backwards baseball cap and hoodie, black 0.5mm fineliner pen wobbly hand-drawn lines, off-white lined notebook paper with light blue lines, spiral binding on side, paper grain texture, SCENE ACTION: [SPECIFIC ACTION], mint green highlighter #A8E5A0 ONLY accent color for all highlights and emphasis, handwritten bold text "[PUNCHY PHRASE]" with green highlighter behind, small doodle icons coins, wallet, calendar around, consistent neutral character identical in every scene, cute educational, 4k.
         * Negative Constraints: no angled shot, no tilted camera, no perspective tilt, no dynamic Dutch angle, no side profile, no turned head, no turned away, no girl, no female features, no bun, no photorealistic, no changing lighting, no directional sunlight, no moody lighting, no dramatic shadows, no uneven light, no dark corners, no other colors except black and mint green #A8E5A0.
-        * Settings: Straight-on flat front camera, 100% uniform studio lighting, proper front-facing mascot, 16:9 or 9:16 aspect ratio, black 0.5mm fineliner pen on off-white lined notebook paper, mint green highlighter #A8E5A0 accent only.` : isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
+        * Settings: Straight-on flat front camera, 100% uniform studio lighting, proper front-facing mascot, 16:9 or 9:16 aspect ratio, black 0.5mm fineliner pen on off-white lined notebook paper, mint green highlighter #A8E5A0 accent only.` : isPrehistoricComparison ? `PREHISTORIC COMPARISON SPECIFICATIONS:
+        * Format: 16:9 widescreen, comparison video (NORMAL frame first -> ANCIENT frame second for the same action under matching COMPARISON ID, SAME SHOT TYPE, SAME EXPRESSION).
+        * Rule 1: Strictly ONE character per image — NEVER both NORMAL and ANCIENT in one frame.
+        * Shared Style Lock: Flat colors only, no shading, no gradients, no shadows, no 3D. Big Head Stick Ratio (head almost as big as whole stick body), character centered, full stick body visible, eye-level camera, identical framing across comparison pair.
+        * Living Props Rule: Only food and tiny creatures can have a tiny face (e.g. fire with face, steak with legs); humans stay simple.
+        * Avoid: both characters in one image, giving NORMAL hair or fur, giving ANCIENT modern clothing or bald head, 2D filled body, thick torso, realistic anatomy, detailed face, shading, gradients, 3D rendering, photorealism, busy background, changing character design between frames.` : isQalbNoor ? `SACRED GEOMETRY SPECS: Palette (Midnight Blue #0B1D3A, Sacred Gold #C9A86B, Sage Green #6A8F7B, Warm Sand #E8DCC4), volumetric light ray behavior, faint 8-pointed Islamic geometric star patterns at 10% opacity, and placement of the tiny gold crescent in the bottom center.` : isStickman ? `2D ANIMATED ENVIRONMENT SPECS: Layout of 2D illustrated background environments with perspective floor lines, walls, furniture, vibrant color fills, clean ink outlines, and dynamic animation motion lines.` : `TECHNICAL LIGHTING & CAMERA SPECS: Lens type (35mm anamorphic), lighting angles, chiaroscuro/atmospheric effects, and authentic surfaces.`}
 
       Output as JSON object.`,
       config: {
@@ -1620,6 +1695,146 @@ export async function generateThumbnailAndPackaging(
                   }
                 }
               }
+            },
+            antiBleed: {
+              type: Type.OBJECT,
+              description: "Anti-Bleed High-Viral Storytelling text-heavy thumbnail concept and 40-60 words layout",
+              properties: {
+                thumbnail_concept: {
+                  type: Type.OBJECT,
+                  properties: {
+                    core_emotional_theme: { type: Type.STRING },
+                    background_setting: { type: Type.STRING },
+                    character_avatar: { type: Type.STRING }
+                  },
+                  required: ["core_emotional_theme", "background_setting", "character_avatar"]
+                },
+                thumbnail_text_layout: {
+                  type: Type.OBJECT,
+                  properties: {
+                    white_text_lines: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING }
+                    },
+                    yellow_highlight_lines: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING }
+                    },
+                    full_combined_text_preview: { type: Type.STRING }
+                  },
+                  required: ["white_text_lines", "yellow_highlight_lines", "full_combined_text_preview"]
+                }
+              }
+            },
+            ultraDense90Word: {
+              type: Type.OBJECT,
+              description: "Ultra-Dense 90-word storytelling thumbnail with 3 Midjourney v6 variations (75-95 words each)",
+              properties: {
+                protagonistDescription: { type: Type.STRING },
+                variations: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      id: { type: Type.NUMBER },
+                      strategy: { type: Type.STRING },
+                      line1_2_white: { type: Type.STRING, description: "Line 1-2 text with / separator" },
+                      line3_4_white: { type: Type.STRING, description: "Line 3-4 text with / separator" },
+                      line5_6_cyan: { type: Type.STRING, description: "Line 5-6 text with / separator" },
+                      line7_yellow_bar: { type: Type.STRING, description: "Line 7 text inside solid yellow highlight bar" },
+                      line8_red_bar: { type: Type.STRING, description: "Line 8 text inside solid red highlight bar" },
+                      totalWordCount: { type: Type.NUMBER },
+                      characterName: { type: Type.STRING },
+                      characterDesc: { type: Type.STRING },
+                      midjourneyPrompt: { type: Type.STRING, description: "Full continuous comma-separated Midjourney v6 prompt string" }
+                    },
+                    required: ["id", "strategy", "line1_2_white", "line3_4_white", "line5_6_cyan", "line7_yellow_bar", "line8_red_bar", "midjourneyPrompt"]
+                  }
+                }
+              }
+            },
+            unseenPast: {
+              type: Type.OBJECT,
+              description: "The Unseen Past production pack: Cinematic Historical Engraving master prompt, 14-point character consistency sheet, no-text thumbnail prompt, Cinzel typography guide, scored title matrix, and 6-section documentary description",
+              properties: {
+                visualIdentity: { type: Type.STRING },
+                masterImagePrompt: { type: Type.STRING },
+                characterConsistencySystem: {
+                  type: Type.OBJECT,
+                  properties: {
+                    ruleSummary: { type: Type.STRING },
+                    characters: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          characterId: { type: Type.STRING },
+                          historicalIdentity: { type: Type.STRING },
+                          approximateAge: { type: Type.STRING },
+                          gender: { type: Type.STRING },
+                          facialStructure: { type: Type.STRING },
+                          clothingFabric: { type: Type.STRING },
+                          distinctiveFeatures: { type: Type.STRING },
+                          expression: { type: Type.STRING },
+                          referencePrompt: { type: Type.STRING }
+                        },
+                        required: ["characterId", "historicalIdentity", "approximateAge", "clothingFabric", "distinctiveFeatures", "expression", "referencePrompt"]
+                      }
+                    }
+                  }
+                },
+                thumbnailConcept: {
+                  type: Type.OBJECT,
+                  properties: {
+                    dominantSubject: { type: Type.STRING },
+                    visualHook: { type: Type.STRING },
+                    lightingChiaroscuro: { type: Type.STRING },
+                    thumbnailPromptNoText: { type: Type.STRING },
+                    typographyGuide: {
+                      type: Type.OBJECT,
+                      properties: {
+                        text: { type: Type.STRING },
+                        font: { type: Type.STRING },
+                        color: { type: Type.STRING },
+                        accent: { type: Type.STRING },
+                        placement: { type: Type.STRING }
+                      },
+                      required: ["text", "font", "color", "accent", "placement"]
+                    }
+                  },
+                  required: ["dominantSubject", "visualHook", "thumbnailPromptNoText", "typographyGuide"]
+                },
+                titleEvaluations: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      category: { type: Type.STRING },
+                      curiosityScore: { type: Type.NUMBER },
+                      clarityScore: { type: Type.NUMBER },
+                      accuracyScore: { type: Type.NUMBER },
+                      emotionalScore: { type: Type.NUMBER },
+                      distinctivenessScore: { type: Type.NUMBER },
+                      recommended: { type: Type.BOOLEAN },
+                      recommendationReason: { type: Type.STRING }
+                    },
+                    required: ["title", "category", "curiosityScore", "clarityScore", "accuracyScore"]
+                  }
+                },
+                documentaryDescription: {
+                  type: Type.OBJECT,
+                  properties: {
+                    section1Opening: { type: Type.STRING },
+                    section2Summary: { type: Type.STRING },
+                    section3Chapters: { type: Type.STRING },
+                    section4Sources: { type: Type.STRING },
+                    section5Disclosure: { type: Type.STRING },
+                    section6Signoff: { type: Type.STRING }
+                  },
+                  required: ["section1Opening", "section2Summary", "section3Chapters", "section4Sources", "section5Disclosure", "section6Signoff"]
+                }
+              }
             }
           },
           required: ["thumbnailPrompt", "overlayTextSuggestion", "titles", "description"]
@@ -1912,6 +2127,323 @@ export async function generateThumbnailAndPackaging(
     };
   }
 
+  // Anti-Bleed High-Viral Storytelling Extraction & Formatting
+  const isAntiBleed = inputs.thumbnailPreset === 'anti-bleed-viral-storytelling' || inputs.preset === 'anti-bleed-viral-storytelling' || !!parsed?.antiBleed;
+  let parsedAntiBleed: AntiBleedResult | undefined = undefined;
+
+  if (isAntiBleed) {
+    const rawAB = parsed?.antiBleed;
+    const rawConcept = rawAB?.thumbnail_concept || parsed?.thumbnail_concept;
+    const rawLayout = rawAB?.thumbnail_text_layout || parsed?.thumbnail_text_layout;
+
+    const coreEmotionalTheme = rawConcept?.core_emotional_theme || 'Betrayal';
+    const bgSetting = rawConcept?.background_setting || (isSpanish
+      ? 'Fondo cinematográfico desaturado con iluminación tenue y colocación obligatoria de tarjetas de bloque negro sólido y cajas de realce amarillo puro detrás del texto para garantizar cero sangrado de tipografía.'
+      : 'Desaturated cinematic background scene with muted lighting and mandatory placement of solid color block cards/pill backgrounds behind the text to ensure absolute, zero-bleed typography readability.');
+    const characterAvatar = rawConcept?.character_avatar || (isSpanish
+      ? `Fotograma de película ultrarrealista en el lado derecho (zona 45%). Protagonista ${protagonistName} (${inputs.protagonistVisualDesc || 'mujer con expresión serena y contenida'}), expresión sutil, pesada y profundamente humana mirando directo al lente con ojos fríos, serios y calladamente destrozados. Textura de piel auténtica, sin exageraciones.`
+      : `Raw, photorealistic, non-exaggerated movie still of protagonist ${protagonistName} (${inputs.protagonistVisualDesc || 'woman with calm dignified posture'}) on the right (45% zone). Subtle, heavy, and intensely realistic facial expression looking right into the lens with cold, serious, or quietly heartbroken eyes.`);
+
+    const fallbackWhiteLines = isSpanish ? [
+      "MI ESPOSO Y SU MADRE ME DIERON LA ESPALDA",
+      "DICEN QUE NO MERECÍA NI UN SOLO PESO",
+      "PERO A LAS 3 DE LA MADRUGADA"
+    ] : [
+      "MY HUSBAND AND HIS MOTHER TURNED ON ME",
+      "THEY CLAIMED I DESERVED ABSOLUTELY NOTHING",
+      "BUT AT 3 O'CLOCK IN THE MORNING"
+    ];
+
+    const fallbackYellowLines = isSpanish ? [
+      "UN HOMBRE ENTRA AL HOTEL CON EL TESTAMENTO ORIGINAL"
+    ] : [
+      "A STRANGER WALKS IN WITH THE REAL SEALED DEED"
+    ];
+
+    const whiteTextLines: string[] = Array.isArray(rawLayout?.white_text_lines) && rawLayout.white_text_lines.length > 0
+      ? rawLayout.white_text_lines.map((l: any) => String(l).trim().toUpperCase())
+      : fallbackWhiteLines;
+
+    const yellowHighlightLines: string[] = Array.isArray(rawLayout?.yellow_highlight_lines) && rawLayout.yellow_highlight_lines.length > 0
+      ? rawLayout.yellow_highlight_lines.map((l: any) => String(l).trim().toUpperCase())
+      : fallbackYellowLines;
+
+    const combinedPreview = rawLayout?.full_combined_text_preview
+      ? rawLayout.full_combined_text_preview.trim().toUpperCase()
+      : [...whiteTextLines, ...yellowHighlightLines].join('\n');
+
+    const wordCount = combinedPreview.split(/\s+/).filter(Boolean).length;
+
+    const antiBleedIdeogramPrompt = `16:9 YouTube thumbnail, 1280x720, cinematic desaturated film still, left side 55% zone with solid high-contrast black block background cards behind white lines and sharp yellow/cyan highlight block cards behind cliffhanger lines with ultra-bold condensed sans-serif all-caps typography (zero text-to-image bleeding): "${combinedPreview.replace(/\n/g, ' ')}", right side 45% zone raw photorealistic cinematic movie still of ${characterAvatar}, looking directly into camera lens with subtle heavy cold quietly heartbroken eyes, authentic skin texture, cinematic moody lighting, 8k --ar 16:9`;
+
+    parsedAntiBleed = {
+      thumbnail_concept: {
+        core_emotional_theme: coreEmotionalTheme,
+        background_setting: bgSetting,
+        character_avatar: characterAvatar
+      },
+      thumbnail_text_layout: {
+        white_text_lines: whiteTextLines,
+        yellow_highlight_lines: yellowHighlightLines,
+        full_combined_text_preview: combinedPreview,
+        ideogramPrompt: antiBleedIdeogramPrompt,
+        wordCount
+      }
+    };
+  }
+
+  // Ultra-Dense 90-Word Storytelling (3 Midjourney v6 Variations) Extraction & Formatting
+  const isUltraDense90Word = inputs.thumbnailPreset === 'ultra-dense-90-word' || inputs.preset === 'ultra-dense-90-word' || !!parsed?.ultraDense90Word;
+  let parsedUltraDense: UltraDense90WordResult | undefined = undefined;
+
+  if (isUltraDense90Word) {
+    const rawUD = parsed?.ultraDense90Word;
+
+    const makeFullPrompt = (l1_2: string, l3_4: string, l5_6: string, l7: string, l8: string, charSnippet: string) => {
+      return `16:9 YouTube thumbnail, 1280x720, pure black background, left side 65% filled edge to edge with 8 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 48pt, tight line spacing 80%, heavy 12px black stroke, each line rendered on its own solid black rectangular card: Line 1-2 in white "${l1_2}", Line 3-4 in white "${l3_4}", Line 5-6 in cyan "${l5_6}", Line 7 inside solid bright yellow highlight bar with bold black text "${l7}", Line 8 inside solid bright red highlight bar with bold yellow text "${l8}". Right side 35% close-up of ${charSnippet}, dramatic studio side illumination, photorealistic 8k, authentic skin texture, cinematic moody lighting --ar 16:9`;
+    };
+
+    const defaultProtagonistDesc = isSpanish
+      ? `${protagonistName}, 38 años, dolor contenido transformado en frío cálculo, ojos calladamente destrozados mirando al lente, blusa elegante oscura, sosteniendo carpeta de pruebas`
+      : `${protagonistName}, 38 year old woman, contained pain transformed into cold calculation, quietly heartbroken eyes staring into lens, dark elegant blouse, holding decisive folder`;
+
+    const defaultVar1 = isSpanish ? {
+      id: 1,
+      strategy: "Variant 1: Cruel Betrayal & Sacrificed Loyalty",
+      line1_2_white: "DURANTE VEINTE AÑOS ENTREGUÉ MI VIDA A SU FAMILIA / SACRIFICANDO MIS PROPIOS SUEÑOS POR CUIDAR SU HOGAR",
+      line3_4_white: "HASTA QUE AYER ME REEMPLAZÓ POR SU JOVEN ASISTENTE / DICIÉNDOME QUE YO YA NO ERA NADIE EN ESTA CASA",
+      line5_6_cyan: "NO DERRAMÉ UNA SOLA LÁGRIMA ANTE SUS BURLAS CRUELES / PORQUE ENCONTRÉ LA COPIA ORIGINAL DEL TESTAMENTO",
+      line7_yellow_bar: "A LAS TRES DE LA MADRUGADA FIRMÉ SU DESALOJO",
+      line8_red_bar: "AHÍ SE LE BORRÓ LA SONRISA PARA SIEMPRE"
+    } : {
+      id: 1,
+      strategy: "Variant 1: Cruel Betrayal & Sacrificed Loyalty",
+      line1_2_white: "FOR TWENTY YEARS I GAVE EVERYTHING TO HIS FAMILY / SACRIFICING EVERY DREAM TO BUILD HIS UNGRATEFUL EMPIRE",
+      line3_4_white: "UNTIL YESTERDAY HE DISCARDED ME FOR HIS ASSISTANT / CLAIMING I WAS NOTHING MORE THAN A BURDEN HERE",
+      line5_6_cyan: "I REFUSED TO CRY IN FRONT OF THEIR ARROGANT MOCKERY / BECAUSE I UNCOVERED THE ORIGINAL SEALED TESTAMENT",
+      line7_yellow_bar: "AT THREE IN THE MORNING I SIGNED HIS EVICTION",
+      line8_red_bar: "THAT IS WHEN HIS SMUG SMILE VANISHED"
+    };
+
+    const defaultVar2 = isSpanish ? {
+      id: 2,
+      strategy: "Variant 2: Hidden Evidence & Reversal",
+      line1_2_white: "LE DI CADA CENTAVO DE MI HERENCIA FAMILIAR / CREYENDO CIEGAMENTE EN SU FALSA PROMESA DE MATRIMONIO",
+      line3_4_white: "CUANDO ME DEJÓ EN LA CALLE CON UNA SOLA MALETA / PENSÓ QUE NUNCA DESCUBRIRÍA SUS CUENTAS SECRETAS",
+      line5_6_cyan: "PERO MI ABOGADO REVISÓ LAS CLÁUSULAS FINANCIERAS OCULTAS / Y CADA PROPIEDAD ESTÁ EXCLUSIVAMENTE A MI NOMBRE",
+      line7_yellow_bar: "AL AMANECER CONGELÉ CADA UNA DE SUS CUENTAS",
+      line8_red_bar: "Y TUVO QUE ROGARME DE RODILLAS EN VANO"
+    } : {
+      id: 2,
+      strategy: "Variant 2: Hidden Evidence & Reversal",
+      line1_2_white: "I INVESTED EVERY PENNY OF MY INHERITANCE IN HIM / TRUSTING HIS SWEET WORDS ACROSS TWO DECADES",
+      line3_4_white: "WHEN HE LOCKED ME OUT WITH A SINGLE SUITCASE / HE THOUGHT I WOULD DISAPPEAR WITHOUT A FIGHT",
+      line5_6_cyan: "YET MY FORENSIC AUDITOR FOUND THE HIDDEN PROPERTY DEED / REGISTERED EXCLUSIVELY UNDER MY SOLE LEGAL NAME",
+      line7_yellow_bar: "AT SUNRISE THE POLICE EXECUTED THE SEIZURE",
+      line8_red_bar: "AND HE COLLAPSED ONTO THE WET CONCRETE"
+    };
+
+    const defaultVar3 = isSpanish ? {
+      id: 3,
+      strategy: "Variant 3: Third-Party & Shocking Twist",
+      line1_2_white: "AGUANTÉ AÑOS DE DESPRECIOS DE SU MADRE Y HERMANA / PENSANDO QUE EL AMOR DE MI ESPOSO BASTARÍA",
+      line3_4_white: "PERO DESCUBRÍ QUE ELLAS MISMAS ENCUBRÍAN SU ENGAÑO / RIÉNDOSE DE MÍ DURANTE CADA CENA FAMILIAR",
+      line5_6_cyan: "SONREÍ EN SILENCIO Y LLAMÉ AL VERDADERO DUEÑO / DEL INMUEBLE DE LUJO DONDE ELLAS PRESUMÍAN VIVIR",
+      line7_yellow_bar: "A LAS SEIS DE LA MAÑANA LLEGÓ LA NOTIFICACIÓN",
+      line8_red_bar: "TODAS QUEDARON EN LA CALLE EN MINUTOS"
+    } : {
+      id: 3,
+      strategy: "Variant 3: Third-Party & Shocking Twist",
+      line1_2_white: "I ENDURED YEARS OF CRUEL MOCKERY FROM HIS RELATIVES / SINCERELY BELIEVING MY DEVOTION WOULD KEEP US SAFE",
+      line3_4_white: "UNTIL I DISCOVERED HIS MOTHER FACILITATED HIS SECRET AFFAIR / CELEBRATING MY HUMILIATION BEHIND CLOSED FAMILY DOORS",
+      line5_6_cyan: "WITHOUT UTTERING A SINGLE WORD I CONTACTED THE INVESTORS / WHO PRIVATELY HELD THE DEED TO HIS ENTIRE COMPANY",
+      line7_yellow_bar: "AT NINE AM I TOOK FULL CONTROL OF THE BOARD",
+      line8_red_bar: "AND HE FOUND HIS DESK PACKED IN BOXES"
+    };
+
+    const defaultVars = [defaultVar1, defaultVar2, defaultVar3];
+
+    let variations: UltraDense90WordVariation[] = [];
+
+    if (Array.isArray(rawUD?.variations) && rawUD.variations.length > 0) {
+      variations = rawUD.variations.map((v: any, idx: number) => {
+        const fallback = defaultVars[idx % defaultVars.length];
+        const strategy = v.strategy || fallback.strategy;
+        const l1_2 = (v.line1_2_white || fallback.line1_2_white).trim().toUpperCase();
+        const l3_4 = (v.line3_4_white || fallback.line3_4_white).trim().toUpperCase();
+        const l5_6 = (v.line5_6_cyan || fallback.line5_6_cyan).trim().toUpperCase();
+        const l7 = (v.line7_yellow_bar || fallback.line7_yellow_bar).trim().toUpperCase();
+        const l8 = (v.line8_red_bar || fallback.line8_red_bar).trim().toUpperCase();
+
+        const fullBlock = `${l1_2} ${l3_4} ${l5_6} ${l7} ${l8}`;
+        const totalWords = fullBlock.split(/\s+/).filter(w => !['/'].includes(w)).length;
+
+        const charDesc = v.characterDesc || defaultProtagonistDesc;
+        const prompt = (v.midjourneyPrompt && v.midjourneyPrompt.includes('16:9 YouTube thumbnail'))
+          ? v.midjourneyPrompt.trim()
+          : makeFullPrompt(l1_2, l3_4, l5_6, l7, l8, charDesc);
+
+        return {
+          id: idx + 1,
+          strategy,
+          line1_2_white: l1_2,
+          line3_4_white: l3_4,
+          line5_6_cyan: l5_6,
+          line7_yellow_bar: l7,
+          line8_red_bar: l8,
+          totalWordCount: totalWords,
+          characterName: protagonistName,
+          characterDesc: charDesc,
+          midjourneyPrompt: prompt
+        };
+      });
+    } else {
+      variations = defaultVars.map((v, idx) => {
+        const fullBlock = `${v.line1_2_white} ${v.line3_4_white} ${v.line5_6_cyan} ${v.line7_yellow_bar} ${v.line8_red_bar}`;
+        const totalWords = fullBlock.split(/\s+/).filter(w => !['/'].includes(w)).length;
+        return {
+          id: idx + 1,
+          strategy: v.strategy,
+          line1_2_white: v.line1_2_white,
+          line3_4_white: v.line3_4_white,
+          line5_6_cyan: v.line5_6_cyan,
+          line7_yellow_bar: v.line7_yellow_bar,
+          line8_red_bar: v.line8_red_bar,
+          totalWordCount: totalWords,
+          characterName: protagonistName,
+          characterDesc: defaultProtagonistDesc,
+          midjourneyPrompt: makeFullPrompt(v.line1_2_white, v.line3_4_white, v.line5_6_cyan, v.line7_yellow_bar, v.line8_red_bar, defaultProtagonistDesc)
+        };
+      });
+    }
+
+    parsedUltraDense = {
+      protagonistDescription: rawUD?.protagonistDescription || defaultProtagonistDesc,
+      variations
+    };
+  }
+
+  // The Unseen Past Extraction & Fallback
+  let parsedUnseenPast: UnseenPastResult | undefined = undefined;
+  const rawUP = parsed?.unseenPast;
+  const isUnseenPast = inputs.thumbnailPreset === 'cinematic-historical-engraving' || inputs.preset === 'the-unseen-past';
+
+  if (rawUP || isUnseenPast) {
+    const dominantSubject = rawUP?.thumbnailConcept?.dominantSubject || `${protagonistName || 'Child chimney sweep'}, 12 years old, soot-stained cheeks and hollow eyes, holding a frayed scraper brush while wedged inside a claustrophobic 19th-century brick chimney flue`;
+    const visualHook = rawUP?.thumbnailConcept?.visualHook || (inputs.proofObject || 'Child trapped inside a suffocating narrow brick chimney with soot raining down');
+    const chiaroscuro = rawUP?.thumbnailConcept?.lightingChiaroscuro || 'Dramatic chiaroscuro lighting, weak shaft of natural daylight piercing from the chimney pot above, deep charcoal shadows swallowing the narrow brick confines';
+    const typoText = (rawUP?.thumbnailConcept?.typographyGuide?.text || (isSpanish ? 'ATRAPADO ADENTRO' : 'TRAPPED INSIDE')).toUpperCase();
+    const typoFont = rawUP?.thumbnailConcept?.typographyGuide?.font || 'Cinzel Bold';
+    const typoColor = rawUP?.thumbnailConcept?.typographyGuide?.color || 'Parchment White (#F4EEDD)';
+    const typoAccent = rawUP?.thumbnailConcept?.typographyGuide?.accent || 'Muted Crimson (#9E2A2B)';
+    const typoPlacement = rawUP?.thumbnailConcept?.typographyGuide?.placement || 'Left';
+
+    const defaultThumbnailPromptNoText = `16:9 high-contrast historical documentary thumbnail, 1280x720, Cinematic Historical Engraving style, fine copperplate etching and Victorian woodcut crosshatching on aged parchment texture. Deep charcoal shadows, antique sepia, aged bronze highlights, restrained dark crimson accents. Dominant visual subject occupying 45% of the frame on right side showing ${dominantSubject}, ${chiaroscuro}. Intentional deep dark negative space on the left side for separate typography overlay. High contrast at mobile screen size, museum-quality archival illustration --no text, no words, no captions, no logos, no typography, no letters --ar 16:9`;
+
+    const thumbnailPromptNoText = rawUP?.thumbnailConcept?.thumbnailPromptNoText || defaultThumbnailPromptNoText;
+
+    const masterImagePrompt = rawUP?.masterImagePrompt || `Cinematic Historical Engraving. 18th and 19th-century copperplate engraving and Victorian woodcut illustration, exceptionally detailed crosshatching and fine etched linework on aged archival parchment paper. Deep charcoal black, warm aged parchment, antique sepia, and restrained dark crimson accents. 16:9 widescreen documentary composition. In the foreground, ${protagonistName || 'a young Victorian chimney sweep boy'} in coarse soot-stained garments amidst authentic period architecture. Dramatic chiaroscuro lighting, natural environmental illumination with deep readable shadows. Museum-quality historical illustration --no cartoon, no anime, no modern objects, no text, no captions, no watermarks --ar 16:9`;
+
+    const defaultCharacters: UnseenPastCharacterSheet[] = [
+      {
+        characterId: 'CHAR-01',
+        historicalIdentity: `${protagonistName || 'George Brewster'} (Child Chimney Sweep / Historical Figure)`,
+        approximateAge: '12 years old',
+        gender: 'Male',
+        facialStructure: 'Hollowed cheeks, wide resilient weary eyes staring forward, dark ash smudges across jaw',
+        clothingFabric: 'Frayed rough homespun wool shirt, patched soot-blackened trousers, bare feet with scrapes',
+        distinctiveFeatures: 'Deep soot ingrained into skin pores, scraped knuckles, soot brush tied around shoulder',
+        expression: 'Subtle, heavy human exhaustion and quiet defiance looking past the camera lens',
+        referencePrompt: `Portrait of 12-year-old child chimney sweep, 19th-century copperplate engraving and Victorian woodcut on aged parchment paper. Detailed crosshatching, dramatic chiaroscuro side lighting, charcoal and antique sepia tones, authentic period working-class clothing, museum-quality historical illustration --no text, no cartoon, 16:9`
+      }
+    ];
+
+    const charactersList = Array.isArray(rawUP?.characterConsistencySystem?.characters) && rawUP.characterConsistencySystem.characters.length > 0
+      ? rawUP.characterConsistencySystem.characters
+      : defaultCharacters;
+
+    const defaultTitles: UnseenPastTitleItem[] = [
+      {
+        title: isSpanish ? 'Por Qué Los Niños Victorianos Eran Forzados a Limpiar Chimeneas' : 'Why Victorian Children Were Forced to Climb Chimneys',
+        category: 'curiosity',
+        curiosityScore: 9.6,
+        clarityScore: 9.8,
+        accuracyScore: 10.0,
+        emotionalScore: 9.3,
+        distinctivenessScore: 9.1,
+        recommended: true,
+        recommendationReason: 'Directly states the central historical reality and creates an immediate burning curiosity gap without exaggerated clickbait.'
+      },
+      {
+        title: isSpanish ? 'Los Niños Enviados a Las Chimeneas Más Estrechas de Gran Bretaña' : "The Children Sent Into Britain's Narrowest Chimneys",
+        category: 'human-centered',
+        curiosityScore: 8.9,
+        clarityScore: 9.3,
+        accuracyScore: 9.7,
+        emotionalScore: 9.5,
+        distinctivenessScore: 8.8,
+        recommended: false
+      },
+      {
+        title: isSpanish ? 'Dentro del Peligroso Oficio de los Deshollinadores Victorianos' : 'Inside the Dangerous World of Victorian Chimney Sweeps',
+        category: 'search',
+        curiosityScore: 8.6,
+        clarityScore: 9.6,
+        accuracyScore: 9.8,
+        emotionalScore: 8.5,
+        distinctivenessScore: 8.4,
+        recommended: false
+      }
+    ];
+
+    const titleEvals = Array.isArray(rawUP?.titleEvaluations) && rawUP.titleEvaluations.length > 0
+      ? rawUP.titleEvaluations
+      : defaultTitles;
+
+    parsedUnseenPast = {
+      visualIdentity: 'Cinematic Historical Engraving',
+      masterImagePrompt,
+      characterConsistencySystem: {
+        ruleSummary: rawUP?.characterConsistencySystem?.ruleSummary || 'Never change facial identity between scenes. Maintain consistent age and physical appearance across all documentary scenes. Clothing changes must strictly follow documented chronology.',
+        characters: charactersList
+      },
+      thumbnailConcept: {
+        dominantSubject,
+        visualHook,
+        lightingChiaroscuro: chiaroscuro,
+        thumbnailPromptNoText,
+        typographyGuide: {
+          text: typoText,
+          font: typoFont,
+          color: typoColor,
+          accent: typoAccent,
+          placement: typoPlacement
+        }
+      },
+      titleEvaluations: titleEvals,
+      documentaryDescription: {
+        section1Opening: rawUP?.documentaryDescription?.section1Opening || (isSpanish
+          ? 'Imagina ser un niño enviado al interior de una chimenea estrecha y oscura para remover hollín, con apenas espacio para respirar.'
+          : 'Imagine being a child sent into a narrow, dark chimney to remove soot, with barely enough room to move.'),
+        section2Summary: rawUP?.documentaryDescription?.section2Summary || (isSpanish
+          ? 'En la Gran Bretaña industrial, los niños deshollinadores formaban parte de un oficio brutal que continuó durante décadas a pesar de constantes intentos legislativos por abolirlo.'
+          : 'In industrial Britain, child chimney sweeps were part of a dangerous trade that continued despite repeated attempts to regulate it.'),
+        section3Chapters: rawUP?.documentaryDescription?.section3Chapters || (isSpanish
+          ? '00:00 Los Niños Dentro de las Chimeneas\n00:30 El Oficio en la Gran Bretaña Industrial\n01:45 Por Qué Se Usaban Niños\n04:00 Las Condiciones Reales del Trabajo\n06:30 El Coste Humano del Oficio\n09:30 La Lucha por la Reforma\n12:15 Por Qué Continuó la Práctica\n13:30 El Legado Histórico'
+          : '00:00 The Children Inside the Chimneys\n00:30 The World of Victorian Chimney Sweeping\n01:45 Why Children Were Employed\n04:00 What the Work Actually Involved\n06:30 The Human Cost of the Trade\n09:30 The Fight for Reform\n12:15 Why the Practice Continued\n13:30 The Legacy of Child Chimney Sweeps'),
+        section4Sources: rawUP?.documentaryDescription?.section4Sources || (isSpanish
+          ? '• Archivos del Parlamento Británico: Informes sobre Niños Deshollinadores\n• Acta de Deshollinadores de 1875 y Debates Parlamentarios\n• Testimonios Históricos Verificados del Siglo XIX'
+          : '• UK Parliament: Children and Chimneys Historical Records\n• The Chimney Sweepers Act 1875 & Parliamentary Inquiries\n• Verified Historical Accounts and Archive Testimony'),
+        section5Disclosure: rawUP?.documentaryDescription?.section5Disclosure || (isSpanish
+          ? 'Algunas escenas de este documental son ilustraciones históricas y reconstrucciones visuales generadas por IA. Están diseñadas para ayudar a visualizar el contexto histórico documentado y no son fotografías de archivo auténticas.'
+          : 'Some scenes in this documentary are AI-generated historical illustrations and visual reconstructions. They are designed to represent documented historical contexts and should not be mistaken for authentic archival photographs.'),
+        section6Signoff: rawUP?.documentaryDescription?.section6Signoff || (isSpanish
+          ? 'The Unseen Past\nLas vidas que la historia dejó atrás.'
+          : 'The Unseen Past\nThe lives history left behind.')
+      }
+    };
+  }
+
   const defaultHashtags = isSpanish ? [
     "#HistoriasDeVida", 
     "#VenganzaJusta", 
@@ -1940,7 +2472,9 @@ export async function generateThumbnailAndPackaging(
   const isMexicanWesternThumb = inputs.thumbnailPreset === 'mexican-western-1930s';
   const masterV7Prompt = parsedV7 ? `Photorealistic YouTube thumbnail 1280x720 16:9 NIGHT, foreground left 30% main woman [${parsedV7.mainWomanDynamic || '36-45 elegant woman, black elegant trench coat'} - NIGHT VERSION] arms crossed confident calm sharp focus, background right 70% [${parsedV7.backgroundSceneTurningPoint || 'hotel front desk manager bowing presenting VIP key'} - NIGHT VERSION] bokeh blurred. Top right 3 circles IN L-SHAPE CLUSTER: Circle1 at x=72% y=8% diameter 14% [${parsedV7.circle1ScriptScene || 'empty hotel bed with note'}], Circle2 at x=88% y=8% diameter 14% [${parsedV7.circle2ScriptScene || 'silver suitcase alone in dark hallway'}], Circle3 at x=88% y=30% diameter 14% [${parsedV7.circle3ScriptScene || 'phone screen freezing cards'}], all white border 5px. Thick red curved arrow #FF0000 18px from 80%/32% to 68%/58% pointing to background turning point. Text ON IMAGE tight left stack: white 3%/4% w58% 52pt #FFFFFF Anton Bold '${parsedV7.setupWhite}', cyan 3%/26% w42% 68pt #00E5FF Extra Bold '${parsedV7.villainQuoteCyan}', pink cursive 3%/48% w30% 42pt #FF7EB8 -6deg handwritten '${parsedV7.heroReactionPink}', yellow box 3%/66% w34% #FFEB00 black 34pt Bold '${parsedV7.twistYellow}', red box 3%/84% w38% #E30613 white 36pt caps Bold '${parsedV7.payoffRed}'. Photorealistic, 8k --ar 16:9` : '';
 
-  const fallbackThumbnailPrompt = isMasterV7
+  const fallbackThumbnailPrompt = isUnseenPast
+    ? (parsedUnseenPast?.thumbnailConcept?.thumbnailPromptNoText || `16:9 high-contrast historical documentary thumbnail, 1280x720, Cinematic Historical Engraving style, fine copperplate etching and Victorian woodcut crosshatching on aged parchment, deep charcoal shadows, antique sepia, muted bronze highlights, restrained dark crimson accents. Dominant visual subject occupying 45% of frame on right side showing ${protagonistName || 'child chimney sweep'}, dramatic chiaroscuro lighting, intentional dark negative space on left for typography --no text, no words, no captions, no logos, no watermarks --ar 16:9`)
+    : isMasterV7
     ? masterV7Prompt
     : isMexicanWesternThumb
     ? `Cinematic photorealism, Mexican telenovela western 1930s, ultra realistic, 8k, 85mm lens, shallow depth of field, natural skin texture with freckles, sweat, dust on clothes, no cartoon, no illustration, no filter. LIGHTING: Golden hour, warm sunset light from side, soft shadows, dusty air visible, volumetric light. COLOR PALETTE: Earthy only - dusty beige, ochre brown, adobe brown, faded terracotta, dry sand, pale blue sky. No bright colors. Slightly desaturated, sepia warm grade. ENVIRONMENT: Old Mexican rancho, adobe houses with cracked walls, wooden fence, dirt road, cactus, dry desert mountains in background. CAMERA: Eye level, medium close up, focus on eyes, protagonist in sharp focus, background slightly blurred. CHARACTER BASE - USE SAME FOR ALL VIDEOS: Same young Mexican mestiza woman, 24 years old, long dark braid, light brown skin with freckles, sad but defiant eyes, simple dusty beige peasant dress with small blue embroidery, no makeup, no jewelry. FOREGROUND: Protagonist ${protagonistName} holding decisive proof (${inputs.proofObject || 'viejo pagaré o carta arrugada'}). BACKGROUND: Antagonist ${antagonistName} with arrogant confrontational scowl. NEGATIVE: No modern clothes, no smartphones, no city, no smiling in humiliation scene, no text, no words, no logo, no blurry, no plastic skin. AR: 16:9, 1280x720, high detail`
@@ -1949,10 +2483,16 @@ export async function generateThumbnailAndPackaging(
     : `A cinematic 35mm film still (1280x720, 16:9), dramatic high-contrast lighting. In the foreground, protagonist ${protagonistName} (${inputs.protagonistVisualDesc || 'dignified underdog'}) firmly holding decisive evidence (${inputs.proofObject || 'secret document'}) with calm determination. In the background, antagonist ${antagonistName} (${inputs.ceoVisualDesc || 'arrogant executive'}) with expression of shock and defeat. Photorealistic atmosphere, detailed skin textures, no plastic look.`;
 
   let finalThumbnailPrompt = parsed?.thumbnailPrompt;
-  if (isMasterV7) {
+  if (isUnseenPast && parsedUnseenPast?.thumbnailConcept?.thumbnailPromptNoText) {
+    finalThumbnailPrompt = parsedUnseenPast.thumbnailConcept.thumbnailPromptNoText;
+  } else if (isMasterV7) {
     if (!finalThumbnailPrompt || !finalThumbnailPrompt.includes('L-SHAPE CLUSTER')) {
       finalThumbnailPrompt = masterV7Prompt;
     }
+  } else if (isUltraDense90Word && parsedUltraDense?.variations?.[0]?.midjourneyPrompt) {
+    finalThumbnailPrompt = parsedUltraDense.variations[0].midjourneyPrompt;
+  } else if (isAntiBleed && parsedAntiBleed?.thumbnail_text_layout?.ideogramPrompt) {
+    finalThumbnailPrompt = parsedAntiBleed.thumbnail_text_layout.ideogramPrompt;
   } else if (isStoryWall && parsedStoryWall?.variations?.[0]?.ideogramPrompt) {
     finalThumbnailPrompt = parsedStoryWall.variations[0].ideogramPrompt;
   } else if (isJusticeStamp && parsedJusticeStamp?.variations?.[0]?.ideogramPrompt) {
@@ -1997,7 +2537,37 @@ export async function generateThumbnailAndPackaging(
     ? '¿Te habrías marchado en silencio, o habrías jugado la prueba definitiva igual que el protagonista?'
     : 'Would you have walked away, or played the decisive evidence card just like the protagonist?');
 
-  const fullDescription = [
+  const unseenPastTitles = (isUnseenPast && parsedUnseenPast?.titleEvaluations && parsedUnseenPast.titleEvaluations.length >= 3)
+    ? {
+        variantA: parsedUnseenPast.titleEvaluations[0].title,
+        variantB: parsedUnseenPast.titleEvaluations[1].title,
+        variantC: parsedUnseenPast.titleEvaluations[2].title
+      }
+    : null;
+
+  const unseenPastFullDesc = (isUnseenPast && parsedUnseenPast?.documentaryDescription)
+    ? [
+        parsedUnseenPast.documentaryDescription.section1Opening,
+        '',
+        parsedUnseenPast.documentaryDescription.section2Summary,
+        '',
+        isSpanish ? '⏱️ CAPÍTULOS / MARCADORES DE TIEMPO:' : '⏱️ CHAPTERS:',
+        parsedUnseenPast.documentaryDescription.section3Chapters,
+        '',
+        isSpanish ? '📚 FUENTES HISTÓRICAS Y REGISTROS:' : '📚 HISTORICAL SOURCES & ARCHIVAL RECORDS:',
+        parsedUnseenPast.documentaryDescription.section4Sources,
+        '',
+        isSpanish ? 'ℹ️ AVISO SOBRE RECONSTRUCCIONES VISUALES (IA):' : 'ℹ️ AI VISUAL RECONSTRUCTION DISCLOSURE:',
+        parsedUnseenPast.documentaryDescription.section5Disclosure,
+        '',
+        '—',
+        parsedUnseenPast.documentaryDescription.section6Signoff,
+        '',
+        (cleanHashtags.length > 0 ? cleanHashtags : ['#TheUnseenPast', '#HistoryDocumentary', '#VictorianEra', '#UntoldHistory']).join(' ')
+      ].join('\n')
+    : null;
+
+  const fullDescription = unseenPastFullDesc || [
     hookLine,
     '',
     contextParagraph,
@@ -2018,7 +2588,13 @@ export async function generateThumbnailAndPackaging(
     thumbnailPreset: inputs.thumbnailPreset,
     language: targetLang,
     thumbnailPrompt: finalThumbnailPrompt || fallbackThumbnailPrompt,
-    overlayTextSuggestion: (isMasterV7 && parsedV7) 
+    overlayTextSuggestion: (isUnseenPast && parsedUnseenPast?.thumbnailConcept?.typographyGuide?.text)
+      ? parsedUnseenPast.thumbnailConcept.typographyGuide.text
+      : (isUltraDense90Word && parsedUltraDense?.variations?.[0])
+      ? (parsedUltraDense.variations[0].line8_red_bar.slice(0, 32) || fallbackOverlay)
+      : (isAntiBleed && parsedAntiBleed)
+      ? (parsedAntiBleed.thumbnail_text_layout.yellow_highlight_lines[0]?.slice(0, 32) || parsed?.overlayTextSuggestion || fallbackOverlay)
+      : (isMasterV7 && parsedV7) 
       ? parsedV7.twistYellow 
       : (isStoryWall && parsedStoryWall?.variations?.[0])
       ? parsedStoryWall.variations[0].bottomBar2Red
@@ -2028,18 +2604,27 @@ export async function generateThumbnailAndPackaging(
     v7CopySet: parsedV7,
     justiceStamp: parsedJusticeStamp,
     storyWall: parsedStoryWall,
+    antiBleed: parsedAntiBleed,
+    ultraDense90Word: parsedUltraDense,
+    unseenPast: parsedUnseenPast,
     titles: {
-      variantA: parsed?.titles?.variantA || fallbackTitles.variantA,
-      variantB: parsed?.titles?.variantB || fallbackTitles.variantB,
-      variantC: parsed?.titles?.variantC || fallbackTitles.variantC
+      variantA: unseenPastTitles?.variantA || parsed?.titles?.variantA || fallbackTitles.variantA,
+      variantB: unseenPastTitles?.variantB || parsed?.titles?.variantB || fallbackTitles.variantB,
+      variantC: unseenPastTitles?.variantC || parsed?.titles?.variantC || fallbackTitles.variantC
     },
     description: {
-      hookLine,
-      contextParagraph,
+      hookLine: (isUnseenPast && parsedUnseenPast?.documentaryDescription?.section1Opening)
+        ? parsedUnseenPast.documentaryDescription.section1Opening
+        : hookLine,
+      contextParagraph: (isUnseenPast && parsedUnseenPast?.documentaryDescription?.section2Summary)
+        ? parsedUnseenPast.documentaryDescription.section2Summary
+        : contextParagraph,
       callToAction,
       pinnedCommentQuestion,
-      hashtags: cleanHashtags.length > 0 ? cleanHashtags : defaultHashtags,
-      timestampMarkers,
+      hashtags: cleanHashtags.length > 0 ? cleanHashtags : (isUnseenPast ? ['#TheUnseenPast', '#HistoryDocumentary', '#VictorianEra', '#UntoldHistory'] : defaultHashtags),
+      timestampMarkers: (isUnseenPast && parsedUnseenPast?.documentaryDescription?.section3Chapters)
+        ? parsedUnseenPast.documentaryDescription.section3Chapters
+        : timestampMarkers,
       fullText: fullDescription
     },
     generatedAt: new Date().toISOString()

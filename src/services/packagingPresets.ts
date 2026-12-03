@@ -35,6 +35,14 @@ export const JUSTICE_STAMP_IDEOGRAM_TEMPLATE = `16:9 YouTube thumbnail, 1280x720
 
 export const LONG_TEXT_STORY_WALL_TEMPLATE = `16:9 YouTube thumbnail, 1280x720, pure black background, left side 70% filled edge to edge with 8-10 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 58pt, tight line spacing 75%, heavy 12px black stroke on all text, text colors as specified: [LINES_SPECIFICATION], bottom two lines inside solid yellow and red highlight bars, right side 30% close-up serious woman age 38 black shirt dramatic side lighting looking at text, photorealistic, high CTR long text storytelling thumbnail style like Velvet Exit`;
 
+export const ANTI_BLEED_THUMBNAIL_FORMULA = `16:9 YouTube thumbnail, 1280x720, cinematic desaturated film still, left side 55% zone with solid high-contrast black block background cards behind white lines and sharp yellow/cyan highlight block cards behind cliffhanger lines with ultra-bold condensed sans-serif all-caps typography (zero text-to-image bleeding): [FULL_TEXT_BLOCK], right side 45% zone raw photorealistic cinematic movie still of [CHARACTER] looking directly into camera lens with subtle, heavy, quietly heartbroken or cold serious realistic eyes, visible realistic skin textures, authentic clothing, no cartoon, no plastic AI look, 8k --ar 16:9`;
+
+export const ULTRA_DENSE_90_WORD_FORMULA = `16:9 YouTube thumbnail, 1280x720, pure black background, left side 65% filled edge to edge with 8 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 48pt, tight line spacing 80%, heavy 12px black stroke, each line rendered on its own solid black rectangular card: Line 1-2 in white "[LINE1_2_TEXT]", Line 3-4 in white "[LINE3_4_TEXT]", Line 5-6 in cyan "[LINE5_6_TEXT]", Line 7 inside solid bright yellow highlight bar with bold black text "[LINE7_TEXT]", Line 8 inside solid bright red highlight bar with bold yellow text "[LINE8_TEXT]". Right side 35% close-up of [NAME], [age] year old [ethnicity] woman, [expression], [clothing], [prop], dramatic studio side illumination, photorealistic 8k, authentic skin texture, cinematic moody lighting --ar 16:9`;
+
+export const UNSEEN_PAST_MASTER_IMAGE_PROMPT_BOILERPLATE = `Cinematic Historical Engraving. 18th and 19th-century copperplate engraving and Victorian woodcut illustration, exceptionally detailed crosshatching and fine etched linework, aged archival parchment paper texture with subtle fiber grain, dramatic chiaroscuro lighting, deep charcoal black, warm aged parchment, desaturated antique sepia, muted brown, aged bronze, and restrained dark crimson accents. Museum-quality historical illustration, cinematic 16:9 widescreen documentary composition, authentic historical architectural structures, period clothing fabrics and historically accurate tools and machinery. Strong foreground, middle-ground and background separation with atmospheric depth. Realistic human proportions and expressive, historically believable faces. --no cartoon, no anime, no children book illustration, no modern digital painting, no photorealistic AI photography, no steampunk, no fantasy, no modern objects, no plastic skin, no graphic gore, no watermarks, no logos, no captions, no generated text, no decorative borders --ar 16:9`;
+
+export const UNSEEN_PAST_THUMBNAIL_FORMULA = `16:9 high-contrast historical documentary thumbnail, 1280x720, Cinematic Historical Engraving style, fine copperplate etching and Victorian woodcut crosshatching on aged parchment texture. Deep charcoal shadows, antique sepia, aged bronze highlights, restrained dark crimson accents. ONE dominant visual subject occupying 35-60% of frame showing [DOMINANT_SUBJECT_CONTRADICTION_OR_DANGER], dramatic chiaroscuro lighting with strong directional light and deep readable shadows. Clean intentional negative space on opposite side for Cinzel typography. Ultra high contrast at mobile screen size, museum-quality archival art --no text, no words, no captions, no logos, no watermarks, no collage, no cartoon, no 3d --ar 16:9`;
+
 export const UNIVERSAL_RETENTION_GOLDEN_RULES = `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 UNIVERSAL RETENTION & CTR TRIANGLE LAWS (ACROSS ALL NICHES)
@@ -106,12 +114,20 @@ export function auditRetentionTriangle(
     v7CopySet?: any;
     justiceStamp?: any;
     storyWall?: any;
+    antiBleed?: any;
+    ultraDense90Word?: any;
+    unseenPast?: any;
   },
   selectedJusticeVarId: number = 1,
   selectedStoryWallVarId: number = 1
 ): RetentionTriangleAudit {
   let thumbnailText = '';
-  if (result.storyWall?.variations?.length) {
+  if (result.unseenPast?.thumbnailConcept?.typographyGuide?.text) {
+    thumbnailText = result.unseenPast.thumbnailConcept.typographyGuide.text;
+  } else if (result.ultraDense90Word?.variations?.length) {
+    const udVar = result.ultraDense90Word.variations[0];
+    thumbnailText = udVar.line8_red_bar || udVar.line7_yellow_bar || '';
+  } else if (result.storyWall?.variations?.length) {
     const swVar = result.storyWall.variations.find((v: any) => v.id === selectedStoryWallVarId) || result.storyWall.variations[0];
     const redBar = swVar?.lines?.find((l: any) => l.color === 'red-bar')?.text || swVar?.bottomBar2Red;
     const l1 = swVar?.lines?.[0]?.text;
@@ -119,6 +135,9 @@ export function auditRetentionTriangle(
   } else if (result.justiceStamp?.variations?.length) {
     const jsVar = result.justiceStamp.variations.find((v: any) => v.id === selectedJusticeVarId) || result.justiceStamp.variations[0];
     thumbnailText = [jsVar?.setup, jsVar?.payoff].filter(Boolean).join(' • ');
+  } else if (result.antiBleed?.thumbnail_text_layout) {
+    const hl = result.antiBleed.thumbnail_text_layout.yellow_highlight_lines?.join(' • ');
+    thumbnailText = hl || result.antiBleed.thumbnail_text_layout.full_combined_text_preview || '';
   } else if (result.v7CopySet?.payoffRed || result.v7CopySet?.setupWhite) {
     thumbnailText = [result.v7CopySet.setupWhite, result.v7CopySet.payoffRed].filter(Boolean).join(' • ');
   } else {
@@ -165,6 +184,24 @@ export function auditRetentionTriangle(
 }
 
 export const THUMBNAIL_PRESETS: DropdownOption[] = [
+  {
+    id: 'cinematic-historical-engraving',
+    name: 'The Unseen Past: Cinematic Historical Engraving (18th/19th-C. Copperplate Archival)',
+    badge: 'Historical Engraving',
+    description: 'Permanent visual identity for The Unseen Past: 18th & 19th-century copperplate engraving and Victorian woodcut illustration with fine crosshatching on aged parchment texture. Deep charcoal shadows, antique sepia, aged bronze, restrained dark crimson accents. ONE dominant subject (35-60%), dramatic chiaroscuro, clean space for Cinzel Bold typography with zero text generated in image.'
+  },
+  {
+    id: 'ultra-dense-90-word',
+    name: 'Ultra-Dense 90-Word Story (75-95 Words • 8 Lines • Midjourney v6)',
+    badge: 'Ultra-Dense (90W)',
+    description: 'High-CTR ultra-dense text-heavy storytelling thumbnail for women 35+. Exactly 75 to 95 words visible text grouped into 5 slash-separated blocks across 8 lines on solid black cards with yellow & red highlight bars. Right 35% close-up of protagonist with contained pain transformed into cold calculation. Generates 3 distinct Midjourney v6 image prompts.'
+  },
+  {
+    id: 'anti-bleed-viral-storytelling',
+    name: 'Anti-Bleed Engine: High-Viral Storytelling (40-60 Words Text Hook)',
+    badge: 'Anti-Bleed (40-60W)',
+    description: 'High-viral storytelling text-heavy thumbnail concept. Strict anti-bleed engine: every text line sits on solid black block cards or sharp yellow/cyan highlight cards. 40-60 words ALL CAPS micro-story ending on a massive cliffhanger. Right 45% zone: raw photorealistic cinematic movie still with subtle, cold, quietly heartbroken gaze directly into the lens.'
+  },
   {
     id: 'story-wall-long-text',
     name: 'Story Wall: 8-10 Lines Long Text (Velvet Exit Formula)',
@@ -228,6 +265,24 @@ export const THUMBNAIL_PRESETS: DropdownOption[] = [
 ];
 
 export const TITLE_DESC_PRESETS: DropdownOption[] = [
+  {
+    id: 'unseen-past-documentary',
+    name: 'The Unseen Past: Historical Documentary (Curiosity, Scored Evaluation & Archival Disclosure)',
+    badge: 'Unseen Past Doc',
+    description: 'Curiosity-driven titles scored across 5 criteria (Curiosity, Clarity, Accuracy, Emotion, Distinctiveness), plus structured 6-section description with verified sources and AI reconstruction disclosure.'
+  },
+  {
+    id: 'ultra-dense-90-word-drama',
+    name: 'Ultra-Dense Drama: 75-95W High-Tension & Timed Consequence',
+    badge: 'Ultra-Dense Drama',
+    description: 'Optimized for the Ultra-Dense 90-word formula: deep emotional sacrifice, cruel inciting humiliation, and sudden legal or financial turning point.'
+  },
+  {
+    id: 'anti-bleed-viral-drama',
+    name: 'Anti-Bleed Viral Drama: Micro-Story Cliffhanger & Shock Retention',
+    badge: 'Anti-Bleed Drama',
+    description: 'High-CTR storytelling packaging designed for the Anti-Bleed micro-story format: First-person emotional trigger, high-stakes conflict, and massive cliffhanger lock.'
+  },
   {
     id: 'story-wall-drama',
     name: 'Story Wall: 8-10 Line Dramatic Tension & Final Retribution (Velvet Exit Style)',
@@ -492,7 +547,488 @@ Return strictly valid JSON with storyWall object containing 3 variations formatt
 `;
 }
 
+export function buildAntiBleedPromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'Spanish'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+ROLE: You are an expert YouTube Thumbnail Director and Narrative Strategist specializing in the high-viral storytelling niche. Your task is to analyze the provided video script, identify the most emotionally gripping core conflict, and generate a text-heavy thumbnail concept optimized for maximum Click-Through Rate (CTR).
+
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
+You must strictly enforce absolute readability contrast rules and photorealistic cinematic character rendering to ensure the output looks professional, gritty, and human.
+
+CRITICAL LANGUAGE REQUIREMENT (NON-NEGOTIABLE):
+All outputs (text lines, highlight lines, background description, titles, and descriptions) MUST MATCH THE SCRIPT'S LANGUAGE: ${targetLang.toUpperCase()}!
+
+Follow these strict rules to design the thumbnail:
+
+1. THE TEXT HOOK STRUCTURE:
+- Write a short, highly engaging micro-story in ${targetLang.toUpperCase()} (matching the language of the script provided). 
+- Use the first-person perspective ("I" / "Yo") to make it feel deeply personal and authentic.
+- Start with an immediate emotional trigger or high-stakes scenario (e.g., betrayal, family conflict, a shocking realization).
+- RESULT OR PAIN ONLY, NEVER THE HOW. Never explain "HOW" or reasonings. No "HOW / CÓMO / POR QUÉ".
+- Specificity: anchor with concrete specifics (money, relationship, exact time, or smoking gun object).
+- END ON A MASSIVE CLIFFHANGER. The very last line must introduce a sudden twist, a mystery figure, or a shocking statement, cutting off exactly before the resolution.
+
+2. TEXT READABILITY & DESIGN ARCHITECTURE (Anti-Bleed Engine):
+- Keep the entire text block between 40 to 60 words so it remains readable on mobile devices. Use clean, ultra-bold, condensed sans-serif typography in ALL CAPS.
+- ABSOLUTE CONTRAST RULE: To guarantee text readability and eliminate text-to-image bleeding, every text line must sit on top of a solid background block or pill shape. Standard lines must use an intense black block background. Highlight lines must utilize high-contrast colored block cards (e.g., pure Cyan, bright Red, or sharp Yellow boxes) with inverted text colors to make specific shock terms explode off the canvas.
+
+3. PHOTOREALISTIC CHARACTER EXPRESSION RULES:
+- Strictly AVOID cartoonish, over-stylized, or exaggerated AI facial expressions (no unnaturally bugged-out eyes, fake looking sweat, or exaggerated open-mouthed gasps).
+- Character must look like a raw, high-fidelity film photograph or a dramatic cinematic movie still.
+- The expression must be subtle, heavy, and intensely realistic—focused directly at the camera lens with cold, serious, vengeful, or quietly heartbroken eyes that feel genuinely human.
+- Character profile: Protagonist "${protagonistName}"${protWardrobe} (${inputs.protagonistVisualDesc || 'quietly heartbroken, cold serious realistic eyes looking right into camera'}).
+${antagonistName ? `• Antagonist context: "${antagonistName}"${antagWardrobe} (${inputs.ceoVisualDesc || 'antagonist'})` : ''}
+${accompliceName ? `• Accomplice context: "${accompliceName}"` : ''}
+
+4. TITLES & 15-30s RETENTION LOCK IN ${targetLang.toUpperCase()}:
+- 3 YouTube titles (strictly 60-100 characters each in ${targetLang}): High CTR, curiosity gap, no all-caps, no weak generic questions.
+- Description Line 1 Hook: 15-30 SECOND RETENTION LOCK! The first 8-12 words MUST repeat the micro-story hook or cliffhanger claim word-for-word, immediately prove the thumbnail claim, and open the next curiosity loop so viewers stay.
+
+5. OUTPUT FORMAT REQUIREMENT:
+Provide your final output in a clean JSON format so it can be easily parsed or used by a content creation agent. You must strictly use this exact structure:
+
+{
+  "thumbnail_concept": {
+    "core_emotional_theme": "Briefly state the emotional hook used (e.g., Betrayal, Hidden Identity, Revenge)",
+    "background_setting": "Detailed description of the background scene, emphasizing desaturated grading and the mandatory placement of solid color block cards/pill backgrounds behind the text to ensure absolute, zero-bleed typography readability.",
+    "character_avatar": "Detailed description of the character on the right (45% zone). Explicitly command a raw, photorealistic, non-exaggerated movie still appearance, describing clothing, realistic skin textures, and a deeply authentic, subtle human facial expression looking right into the lens."
+  },
+  "thumbnail_text_layout": {
+    "white_text_lines": [
+      "Line 1 of the story narrative in ALL CAPS...",
+      "Line 2 of the story narrative in ALL CAPS..."
+    ],
+    "yellow_highlight_lines": [
+      "THE DIALOGUE OR THE MASSIVE CLIFFHANGER LINE THAT NEED TO POP IN ALL CAPS..."
+    ],
+    "full_combined_text_preview": "The complete text block exactly as it should appear on the thumbnail image."
+  },
+  "thumbnailPrompt": "Full continuous photorealistic 16:9 prompt (1280x720) ready for Midjourney/Flux/Ideogram incorporating the anti-bleed background cards and the 45% character avatar",
+  "overlayTextSuggestion": "2 to 3 impact words from the cliffhanger highlight in ALL CAPS",
+  "titles": {
+    "variantA": "Direct Conflict title 60-100 chars in ${targetLang}",
+    "variantB": "Intrigue / Curiosity title 60-100 chars in ${targetLang}",
+    "variantC": "Decisive Proof title 60-100 chars in ${targetLang}"
+  },
+  "description": {
+    "hookLine": "First 8-12 words repeat the thumbnail claim word-for-word in ${targetLang}",
+    "contextParagraph": "2-3 premise sentences in ${targetLang} without spoilers",
+    "callToAction": "Subscribe and comment prompt in ${targetLang}",
+    "pinnedCommentQuestion": "Debate question in ${targetLang}",
+    "hashtags": ["#Hashtag1", "#Hashtag2", "#Hashtag3", "#Hashtag4", "#Hashtag5"],
+    "timestampMarkers": "[00:00] Chapters in ${targetLang}"
+  }
+}
+
+---
+SCRIPT TO ANALYZE:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'A dramatic story of betrayal, hidden conflict, and sudden realization.')}
+`;
+}
+
+export function buildUltraDense90WordPromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'English'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+You are an elite Midjourney v6 Prompt Engineer specializing in high-CTR, ultra-dense, text-heavy storytelling thumbnails for women 35+. 
+
+${UNIVERSAL_RETENTION_GOLDEN_RULES}
+
+Your task is to analyze the provided script and generate THREE separate, highly structured Midjourney v6 image prompts. 
+
+CRITICAL RULES:
+1. Provide THREE distinct variants matching the VARIANT STRATEGY below.
+2. The output must be a single, dense, comma-separated string per prompt.
+3. Match the language of the script (${targetLang.toUpperCase()}) for the visible thumbnail text.
+4. CRITICAL WORD COUNT: Total visible text MUST be exactly 75 to 95 words per variant.
+5. Do not invent facts outside the script.
+
+TYPOGRAPHY & LAYOUT FORMULA:
+You must use this exact typographic boilerplate for the left side to force dense text rendering:
+"left side 65% filled edge to edge with 8 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 48pt, tight line spacing 80%, heavy 12px black stroke, each line rendered on its own solid black rectangular card:"
+
+TEXT CHUNKING SYNTAX (THE 90-WORD FORMULA IN ${targetLang.toUpperCase()}):
+You must group the text into 5 distinct blocks using the slash "/" separator. You MUST write full, dramatic, heavy sentences to hit the 75-95 word count. Use this exact structure:
+- Line 1-2 in white "[10-12 words establishing deep emotional background and years of sacrifice / 10-12 words detailing the specific routine or absolute loyalty]"
+- Line 3-4 in white "[10-12 words introducing the inciting incident or cruel betrayal / 10-12 words describing the exact moment of humiliation or shock]"
+- Line 5-6 in cyan "[10-12 words showing the protagonist's silent reaction or realization / 10-12 words revealing the hidden trap, evidence, or legal loophole]"
+- Line 7 inside solid bright yellow highlight bar with bold black text "[10-12 words setting up the massive cliffhanger or power shift]"
+- Line 8 inside solid bright red highlight bar with bold yellow text "[8-10 words delivering the final shocking twist or consequence]"
+
+CHARACTER & SCENE FORMULA:
+Use this exact boilerplate for the right side:
+"Right side 35% close-up of ${protagonistName}, 38 year old woman, [specific emotional expression: contained pain transformed into cold calculation, quietly heartbroken eyes staring into lens], [clothing details: ${inputs.protagonistVisualDesc || 'dark elegant blouse'}], [prop interaction: ${inputs.proofObject || 'holding decisive folder or document'}], dramatic studio side illumination, photorealistic 8k, authentic skin texture, cinematic moody lighting."
+
+FULL PROMPT STRUCTURE:
+Combine the pieces into this exact single-string format:
+16:9 YouTube thumbnail, 1280x720, pure black background, left side 65% filled edge to edge with 8 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 48pt, tight line spacing 80%, heavy 12px black stroke, each line rendered on its own solid black rectangular card: Line 1-2 in white "[TEXT / TEXT]", Line 3-4 in white "[TEXT / TEXT]", Line 5-6 in cyan "[TEXT / TEXT]", Line 7 inside solid bright yellow highlight bar with bold black text "[TEXT]", Line 8 inside solid bright red highlight bar with bold yellow text "[TEXT]". Right side 35% close-up of ${protagonistName}, 38 year old woman, [expression], [clothing], [prop], dramatic studio side illumination, photorealistic 8k, authentic skin texture, cinematic moody lighting --ar 16:9
+
+VARIANT STRATEGY:
+Variant 1: Focus on the initial cruel betrayal and years of wasted loyalty.
+Variant 2: Focus on the hidden evidence, documents, or financial reversal.
+Variant 3: Focus on the hidden third-party, family secret, or ultimate shocking consequence.
+
+TITLES & DESCRIPTION IN ${targetLang.toUpperCase()}:
+• 3 YouTube Titles (60-100 characters each in ${targetLang}): High mobile CTR, conflict and curiosity.
+• Description Line 1 Hook: 15-30 SECOND RETENTION LOCK! Repeat the Line 7 / Line 8 cliffhanger words word-for-word in the first 8-12 words.
+
+MANDATORY OUTPUT FORMAT:
+Return strictly valid JSON containing:
+{
+  "ultraDense90Word": {
+    "protagonistDescription": "Right side 35% close-up of ${protagonistName}...",
+    "variations": [
+      {
+        "id": 1,
+        "strategy": "Variant 1: Cruel Betrayal & Sacrificed Loyalty",
+        "line1_2_white": "Line 1-2 text with / separator in ${targetLang}",
+        "line3_4_white": "Line 3-4 text with / separator in ${targetLang}",
+        "line5_6_cyan": "Line 5-6 text with / separator in ${targetLang}",
+        "line7_yellow_bar": "Line 7 text in ${targetLang}",
+        "line8_red_bar": "Line 8 text in ${targetLang}",
+        "totalWordCount": 85,
+        "characterName": "${protagonistName}",
+        "characterDesc": "character description",
+        "midjourneyPrompt": "16:9 YouTube thumbnail, 1280x720, pure black background, left side 65% filled edge to edge with 8 lines of ultra bold condensed sans-serif Anton / Oswald ExtraBold, 48pt, tight line spacing 80%, heavy 12px black stroke, each line rendered on its own solid black rectangular card: Line 1-2 in white \\"[TEXT / TEXT]\\", Line 3-4 in white \\"[TEXT / TEXT]\\", Line 5-6 in cyan \\"[TEXT / TEXT]\\", Line 7 inside solid bright yellow highlight bar with bold black text \\"[TEXT]\\", Line 8 inside solid bright red highlight bar with bold yellow text \\"[TEXT]\\". Right side 35% close-up of ${protagonistName}, 38 year old woman, contained pain transformed into cold calculation, dark clothing, holding proof, dramatic studio side illumination, photorealistic 8k, authentic skin texture, cinematic moody lighting --ar 16:9"
+      },
+      {
+        "id": 2,
+        "strategy": "Variant 2: Hidden Evidence & Reversal",
+        ...
+      },
+      {
+        "id": 3,
+        "strategy": "Variant 3: Third-Party & Shocking Twist",
+        ...
+      }
+    ]
+  },
+  "thumbnailPrompt": "Variant 1 full Midjourney prompt string",
+  "overlayTextSuggestion": "2 to 3 words from Line 8 in ALL CAPS",
+  "titles": {
+    "variantA": "Title A 60-100 chars in ${targetLang}",
+    "variantB": "Title B 60-100 chars in ${targetLang}",
+    "variantC": "Title C 60-100 chars in ${targetLang}"
+  },
+  "description": {
+    "hookLine": "Retention lock opening in ${targetLang}",
+    "contextParagraph": "Context in ${targetLang}",
+    "callToAction": "CTA in ${targetLang}",
+    "pinnedCommentQuestion": "Question in ${targetLang}",
+    "hashtags": ["#Tag1", "#Tag2", "#Tag3", "#Tag4", "#Tag5"],
+    "timestampMarkers": "[00:00] Chapters in ${targetLang}"
+  }
+}
+
+---
+SCRIPT TO ANALYZE:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'A dramatic story of cruel betrayal, wasted loyalty, hidden evidence, and shocking retribution.')}
+`;
+}
+
+export function buildUnseenPastPromptBlock(
+  inputs: PackagingInputs,
+  script?: string,
+  characters?: CharacterReference[],
+  targetLang: string = 'English'
+): string {
+  const { protagonistName, antagonistName, accompliceName, protWardrobe, antagWardrobe } = resolveCharacterNames(inputs, characters);
+  return `
+ROLE & IDENTITY:
+You are the lead historical illustrator, thumbnail art director, and YouTube publishing strategist for THE UNSEEN PAST ("The lives history left behind."), an illustrated historical documentary channel.
+Your permanent visual identity across every documentary, thumbnail, and illustration is CINEMATIC HISTORICAL ENGRAVING.
+
+Every asset must look like an expensive historical documentary illustrated through reconstructed 18th and 19th-century archival artwork.
+
+PERMANENT VISUAL IDENTITY: CINEMATIC HISTORICAL ENGRAVING
+• Visual language: 18th & 19th-century copperplate engraving, Victorian woodcut illustration, detailed crosshatching and fine etched linework, aged archival parchment paper texture with subtle fiber grain, dramatic chiaroscuro lighting, and museum-quality composition.
+• Color Palette:
+  - Primary: Deep charcoal black (#12110E), warm aged parchment (#F4EEDD), desaturated antique sepia (#4A3B32), muted brown, aged bronze.
+  - Secondary: Faded olive, dusty grey, dark burgundy, restrained muted crimson (#9E2A2B).
+  - FORBIDDEN: Never use bright modern colors, neon lighting, oversaturated colors, or glossy digital gradients.
+• Negative Visual Rules: Avoid cartoon artwork, anime, children's book illustration, modern digital painting, photorealistic AI photography, steampunk aesthetics, fantasy architecture, modern clothing/machinery, plastic skin, exaggerated expressions, graphic gore, unnecessary horror, watermarks, logos, captions, generated text, and decorative borders.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. MASTER IMAGE GENERATION PROMPT SPECIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Use 16:9 cinematic widescreen composition with strong foreground, middle-ground, and background separation.
+Provide a complete, reusable master image generation prompt for the documentary topic:
+Historical subject: ${inputs.internalTitle || 'Forgotten Historical Workers'}
+Period & Location: ${inputs.cityYear || '19th-Century Britain'}
+Main Subject / Protagonist: ${protagonistName}${protWardrobe} (${inputs.protagonistVisualDesc || 'Historical worker with soot-dusted skin, period work garments, and solemn dignity'})
+${antagonistName ? `Antagonist / Authority: ${antagonistName}${antagWardrobe} (${inputs.ceoVisualDesc || 'Period overseer, master sweep, or industrial boss'})` : ''}
+Key Historical Object / Danger: ${inputs.proofObject || 'Specific period tool, hazardous machinery, or restrictive enclosure'}
+Script Context:
+${inputs.summary3Lines || (script ? script.substring(0, 1000) : 'Documentary exploring overlooked working lives and hazardous occupations.')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. CHARACTER CONSISTENCY SYSTEM (14-POINT SPECIFICATION)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Create a character reference sheet for the recurring historical individual or representative composite character:
+1. Character ID
+2. Historical identity or clearly labeled composite identity
+3. Approximate age
+4. Gender
+5. Facial structure
+6. Hair style and color
+7. Skin appearance appropriate to documented context
+8. Body type
+9. Clothing and fabric
+10. Footwear
+11. Accessories
+12. Occupation-specific equipment
+13. Distinctive visual features
+14. Emotional expression appropriate to scenes (subtle, historically grounded, avoiding theatrical gasps)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. MASTER YOUTUBE THUMBNAIL PROMPT SPECIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Canvas: 16:9 (1280x720 minimum).
+• Art Direction: High-contrast Cinematic Historical Engraving.
+• Composition: ONE dominant visual subject occupying approximately 35–60% of the image.
+• Visual Hook: Most compelling documented contradiction or danger (e.g. child trapped inside narrow chimney flue, worker handling toxic white phosphorus, miner in suffocating coal seam).
+• Lighting: Dramatic chiaroscuro with strong directional beam, deep readable shadows, and subtle atmospheric haze.
+• CRITICAL THUMBNAIL TEXT RULE (NON-NEGOTIABLE):
+  DO NOT GENERATE ANY TEXT INSIDE THE IMAGE. The image prompt MUST end with "--no text, no words, no captions, no logos, no watermarks, no typography, no letters".
+  Leave clean, intentional negative space on the opposite side of the dominant subject for separate typography.
+• Typography & Layout Recommendation:
+  - 2 to 4 words maximum in ALL CAPS (e.g., "TRAPPED INSIDE").
+  - Font: Cinzel Bold or strong historical serif.
+  - Color: Bone white / aged parchment (#F4EEDD) with optional muted crimson accent (#9E2A2B).
+  - Placement: Left or Right, opposite the dominant subject.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. MASTER TITLE GENERATION PROMPT (CURIOSITY & SCORED)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Target Audience: English-speaking viewers interested in history, documentary storytelling, and forgotten human lives.
+Title Principles: Immediate clarity, strong curiosity without revealing every detail, concrete historical specifics (periods, occupations, locations), no clickbait unsupported by script, 45–70 characters.
+Evaluate title candidates across 5 criteria (scores 1–10):
+- Curiosity
+- Clarity
+- Historical accuracy
+- Emotional appeal
+- Distinctiveness
+Select 3 strongest titles (Variant A, Variant B, Variant C) and recommend ONE primary title with explanation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. MASTER YOUTUBE DESCRIPTION PROMPT (6-SECTION STRUCTURE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Section 1: Opening (2 compelling sentences explaining historical subject and central question).
+Section 2: Documentary Summary (historical setting, workers, working/living conditions, historical consequences).
+Section 3: Chapters (accurate descriptive chapter timestamps [00:00]).
+Section 4: Historical Sources (actual verified archives, parliamentary records, historical acts, museum collections).
+Section 5: Visual Disclosure ("Some scenes in this documentary are AI-generated historical illustrations and visual reconstructions. They are created to help visualize the documented historical context and are not authentic archival photographs.").
+Section 6: Channel Identity ("The Unseen Past\nThe lives history left behind.").
+
+MANDATORY OUTPUT FORMAT:
+Return strictly valid JSON containing:
+{
+  "unseenPast": {
+    "visualIdentity": "Cinematic Historical Engraving",
+    "masterImagePrompt": "Full continuous master image prompt for midjourney/flux in 16:9...",
+    "characterConsistencySystem": {
+      "ruleSummary": "Never change facial identity between scenes. Maintain consistent age and historically appropriate clothing.",
+      "characters": [
+        {
+          "characterId": "CHAR-01",
+          "historicalIdentity": "${protagonistName} (Historical Worker / Composite)",
+          "approximateAge": "12-14 years old",
+          "gender": "Male / Female",
+          "facialStructure": "Hollow cheeks, soot-dusted brow, focused determined gaze",
+          "clothingFabric": "Coarse homespun linen shirt, patched wool trousers with soot stains",
+          "distinctiveFeatures": "Calloused hands, ash smudges across cheekbones, frayed cap",
+          "expression": "Quiet resilience, serious weary eyes staring past the frame",
+          "referencePrompt": "Portrait of ${protagonistName}, 18th-century copperplate engraving on aged parchment..."
+        }
+      ]
+    },
+    "thumbnailConcept": {
+      "dominantSubject": "Close-up/medium shot of protagonist occupying 45% of the frame...",
+      "visualHook": "Immediate visual danger or oppressive environmental contradiction...",
+      "lightingChiaroscuro": "Strong directional light casting deep charcoal shadows with parchment highlights...",
+      "thumbnailPromptNoText": "16:9 high-contrast historical documentary thumbnail, 1280x720, Cinematic Historical Engraving style, fine copperplate etching and Victorian woodcut crosshatching on aged parchment, deep charcoal shadows, antique sepia, muted bronze highlights, restrained dark crimson accents. Dominant subject occupying 45% of frame on right side showing [SUBJECT IN DANGER], dramatic chiaroscuro lighting, intentional dark negative space on left for typography --no text, no words, no captions, no logos, no watermarks --ar 16:9",
+      "typographyGuide": {
+        "text": "TRAPPED INSIDE",
+        "font": "Cinzel Bold",
+        "color": "Parchment White (#F4EEDD)",
+        "accent": "Muted Crimson (#9E2A2B)",
+        "placement": "Left"
+      }
+    },
+    "titleEvaluations": [
+      {
+        "title": "Why Victorian Children Were Forced to Climb Chimneys",
+        "category": "curiosity",
+        "curiosityScore": 9.5,
+        "clarityScore": 9.8,
+        "accuracyScore": 10.0,
+        "emotionalScore": 9.2,
+        "distinctivenessScore": 9.0,
+        "recommended": true,
+        "recommendationReason": "Directly identifies the historical injustice while opening a compelling question that drives viewership without exaggeration."
+      },
+      {
+        "title": "The Children Sent Into Britain's Narrowest Chimneys",
+        "category": "human-centered",
+        "curiosityScore": 8.8,
+        "clarityScore": 9.2,
+        "accuracyScore": 9.5,
+        "emotionalScore": 9.4,
+        "distinctivenessScore": 8.7,
+        "recommended": false
+      },
+      {
+        "title": "Inside the Dangerous World of Victorian Chimney Sweeps",
+        "category": "search",
+        "curiosityScore": 8.5,
+        "clarityScore": 9.5,
+        "accuracyScore": 9.8,
+        "emotionalScore": 8.4,
+        "distinctivenessScore": 8.2,
+        "recommended": false
+      }
+    ],
+    "documentaryDescription": {
+      "section1Opening": "Imagine being a child sent into a narrow, dark chimney to remove soot, with barely enough room to move. In industrial Britain, child chimney sweeps were part of a dangerous trade that continued despite repeated attempts to regulate it.",
+      "section2Summary": "This documentary explores how the industry operated, why children were employed, the brutal conditions they endured, and how decades of legislation and reform eventually challenged the practice.",
+      "section3Chapters": "00:00 The Children Inside the Chimneys\\n00:30 The World of Victorian Chimney Sweeping\\n01:45 Why Children Were Employed\\n04:00 What the Work Actually Involved\\n06:30 The Human Cost of the Trade\\n09:30 The Fight for Reform\\n12:15 Why the Practice Continued\\n13:30 The Legacy of Child Chimney Sweeps",
+      "section4Sources": "• UK Parliament Archives: Children in the Chimneys Records\\n• The Chimney Sweepers Act 1875 & Parliamentary Debates\\n• Contemporary 19th-Century Records and Testimony",
+      "section5Disclosure": "Some scenes in this documentary are AI-generated historical illustrations and visual reconstructions. They are created to help visualize the documented historical context and are not authentic archival photographs.",
+      "section6Signoff": "The Unseen Past\\nThe lives history left behind."
+    }
+  },
+  "thumbnailPrompt": "The thumbnailPromptNoText value",
+  "overlayTextSuggestion": "TRAPPED INSIDE",
+  "titles": {
+    "variantA": "Why Victorian Children Were Forced to Climb Chimneys",
+    "variantB": "The Children Sent Into Britain's Narrowest Chimneys",
+    "variantC": "Inside the Dangerous World of Victorian Chimney Sweeps"
+  },
+  "description": {
+    "hookLine": "Imagine being a child sent into a narrow, dark chimney to remove soot, with barely enough room to move.",
+    "contextParagraph": "In industrial Britain, child chimney sweeps were part of a dangerous trade that continued despite repeated attempts to regulate it.",
+    "callToAction": "Subscribe to The Unseen Past and ring the bell to uncover forgotten human stories.",
+    "pinnedCommentQuestion": "Why do you think it took decades of failed bills before child chimney sweeping was finally banned in 1875?",
+    "hashtags": ["#TheUnseenPast", "#HistoryDocumentary", "#VictorianEra", "#ForgottenHistory", "#IndustrialRevolution"],
+    "timestampMarkers": "[00:00] The Children Inside the Chimneys\\n[01:45] Why Children Were Employed\\n[06:30] The Human Cost\\n[09:30] The Fight for Reform"
+  }
+}
+
+---
+DOCUMENTARY SCRIPT TO ANALYZE:
+${script ? script.substring(0, 50000) : (inputs.summary3Lines || 'Why Victorian Children Were Forced to Climb Chimneys')}
+`;
+}
+
 export const CHANNEL_PRESETS: Record<string, PackagingPreset> = {
+  'the-unseen-past': {
+    id: 'the-unseen-past',
+    name: 'The Unseen Past (Cinematic Historical Engraving & Forgotten History)',
+    badge: 'The Unseen Past',
+    channelName: 'The Unseen Past',
+    description: 'Permanent visual identity across every documentary, thumbnail, and illustration: 18th and 19th-century copperplate engraving, Victorian woodcut illustration, chiaroscuro lighting, aged parchment & muted crimson, 14-point character consistency sheets, no-text thumbnail prompts with Cinzel Bold typography, scored title evaluation, and structured 6-section descriptions.',
+    defaultThumbnailPreset: 'cinematic-historical-engraving',
+    defaultTitleDescPreset: 'unseen-past-documentary',
+    defaultGenre: 'SURVIVAL',
+    genreOptions: [
+      {
+        id: 'SURVIVAL',
+        label: 'Forgotten Workers & Child Labour',
+        description: 'Chimney sweeps, coal miners, matchgirls, factory apprentices, and grueling child trades.'
+      },
+      {
+        id: 'CORPORATE',
+        label: 'Industrial Disasters & Dangerous Occupations',
+        description: 'Boiler explosions, toxic mills, railway navvies, deep mining collapses, and forgotten casualties.'
+      },
+      {
+        id: 'INHERITANCE',
+        label: 'Urban Slums, Workhouses & Living Conditions',
+        description: 'Tenements, rookeries, night shelters, cholera outbreaks, and desperate everyday survival.'
+      },
+      {
+        id: 'INFIDELITY',
+        label: 'Institutional Exploitation & Historical Reform',
+        description: 'Oppressive laws, workhouse scandals, early labor unions, and crusading social reformers.'
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildUnseenPastPromptBlock(inputs, script, characters, targetLang);
+    }
+  },
+  'ultra-dense-90-word': {
+    id: 'ultra-dense-90-word',
+    name: 'Ultra-Dense Storytelling (75-95 Words • 8-Line Slash Syntax • Midjourney v6)',
+    badge: 'Ultra-Dense (90W)',
+    channelName: 'Ultra-Dense 35+ Women Drama',
+    description: 'High-CTR ultra-dense text-heavy thumbnail formula for women 35+. Exactly 75 to 95 words visible text grouped into 5 slash-separated blocks across 8 lines on solid black cards with yellow & red highlight bars. Generates 3 separate Midjourney v6 prompts (Cruel Betrayal, Hidden Evidence, Shocking Consequence).',
+    defaultThumbnailPreset: 'ultra-dense-90-word',
+    defaultTitleDescPreset: 'ultra-dense-90-word-drama',
+    defaultGenre: 'INFIDELITY',
+    genreOptions: [
+      {
+        id: 'INFIDELITY',
+        label: 'Marriage Betrayal & Discarded Loyalty',
+        description: 'Cruel betrayal after decades of loyalty, secret affair, and sudden financial lock.'
+      },
+      {
+        id: 'INHERITANCE',
+        label: 'Family Injustice & Legal Reversal',
+        description: 'Relatives seizing property, hidden deeds, and total eviction retribution.'
+      },
+      {
+        id: 'CORPORATE',
+        label: 'Career Sacrifice & Underdog Overhaul',
+        description: 'Arrogant executive taking credit, secret audits, and poetic corporate justice.'
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildUltraDense90WordPromptBlock(inputs, script, characters, targetLang);
+    }
+  },
+  'anti-bleed-viral-storytelling': {
+    id: 'anti-bleed-viral-storytelling',
+    name: 'High-Viral Storytelling (Anti-Bleed 40-60 Word Micro-Story)',
+    badge: 'Anti-Bleed Viral',
+    channelName: 'High-Viral Storytelling Director',
+    description: 'Expert YouTube Thumbnail Director formula: Text-heavy 40-60 words micro-story ending on a massive cliffhanger, solid color block cards (zero text bleed), and a raw cinematic photorealistic character on the right (45% zone) looking directly into the lens.',
+    defaultThumbnailPreset: 'anti-bleed-viral-storytelling',
+    defaultTitleDescPreset: 'anti-bleed-viral-drama',
+    defaultGenre: 'INFIDELITY',
+    genreOptions: [
+      {
+        id: 'INFIDELITY',
+        label: 'Betrayal & Hidden Truth',
+        description: 'Deeply personal betrayal, secret affair, and sudden shocking realization.'
+      },
+      {
+        id: 'INHERITANCE',
+        label: 'Family Conflict & Hidden Identity',
+        description: 'Family betrayal, hidden identity, and unexpected confrontation.'
+      },
+      {
+        id: 'CORPORATE',
+        label: 'Revenge & Career Injustice',
+        description: 'Cruel workplace humiliation turning into cold calculated retribution.'
+      }
+    ],
+    buildPrompt: (inputs: PackagingInputs, script?: string, characters?: CharacterReference[], resolvedLanguage?: string) => {
+      const targetLang = resolveTargetLanguage(inputs, resolvedLanguage);
+      return buildAntiBleedPromptBlock(inputs, script, characters, targetLang);
+    }
+  },
   'story-wall-drama': {
     id: 'story-wall-drama',
     name: 'Story Wall Drama (8-10 Line Long Text Wall & Final Retribution)',

@@ -97,10 +97,23 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('saved');
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const [showResetModal, setShowResetModal] = useState(false);
-  const [resetToast, setResetToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+  const [mobilePane, setMobilePane] = useState<'input' | 'output'>('input');
   const audioRef = useRef<HTMLAudioElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isResettingRef = useRef(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setToast({ type, message });
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4000);
+  };
 
   const copyPrompt = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -220,8 +233,8 @@ export default function App() {
     setErrorDetails(null);
     setSaveStatus('idle');
     setShowResetModal(false);
-    setResetToast('Session reset and local storage cleared.');
-    setTimeout(() => setResetToast(null), 3500);
+    setMobilePane('input');
+    showToast('Session reset and local storage cleared.', 'success');
   };
 
   const handleManualSave = async () => {
@@ -250,10 +263,10 @@ export default function App() {
       const importedState = await importProject(file);
       if (importedState) {
         setState(importedState);
-        alert("Project loaded successfully.");
+        showToast("Project loaded successfully.", "success");
       }
     } catch (err) {
-      alert("Failed to load project file.");
+      showToast("Failed to load project file. Please verify it is a valid JSON export.", "error");
     }
     // Reset input
     e.target.value = '';
@@ -262,7 +275,9 @@ export default function App() {
   const downloadCleanScript = () => {
     if (!state.cleanScript) return;
     const blob = new Blob([state.cleanScript], { type: 'text/plain' });
-    downloadFile(URL.createObjectURL(blob), "script.txt");
+    const url = URL.createObjectURL(blob);
+    downloadFile(url, "script.txt");
+    URL.revokeObjectURL(url);
   };
 
   const handleBatchArrival = (newBatch: GeneratedBatchItem[]) => {
@@ -326,7 +341,9 @@ export default function App() {
 
   const handleGenerateStoryboard = async () => {
     if (!state.text.trim()) {
-      setErrorDetails("Please enter or paste your script in the editor first before generating a storyboard.");
+      const msg = "Please enter or paste your script in the editor first before generating a storyboard.";
+      setErrorDetails(msg);
+      showToast(msg, "error");
       setCurrentStep('idle');
       return;
     }
@@ -334,6 +351,7 @@ export default function App() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    setMobilePane('output');
     setErrorDetails(null);
     setCurrentStep('initializing-pipeline');
     setProgress(5);
@@ -557,6 +575,7 @@ export default function App() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    setMobilePane('output');
     setErrorDetails(null);
     setCurrentStep('generating-prompts');
     
@@ -703,7 +722,7 @@ export default function App() {
   };
 
   const handleRegeneratePrompts = async () => {
-    if (!state.cleanScript || state.isGenerating) return;
+    if ((!state.cleanScript && !state.text.trim()) || state.isGenerating) return;
     handleGenerateStoryboard();
   };
 
@@ -757,6 +776,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     downloadFile(url, "prompts.txt");
+    URL.revokeObjectURL(url);
   };
 
   const handleClear = () => {
@@ -768,7 +788,8 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
 
   const handleAutoExtractPackaging = async () => {
     if (!state.text.trim()) {
-      alert("Please write or paste a narrative script in the text panel first.");
+      showToast("Please write or paste a narrative script in the editor first.", "error");
+      setMobilePane('input');
       return;
     }
     setIsExtractingPackaging(true);
@@ -793,9 +814,10 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
         ...prev,
         packagingInputs: extracted
       }));
+      showToast("Story parameters extracted from script.", "success");
     } catch (err: any) {
       console.error("Auto-extract failed:", err);
-      alert("Could not auto-extract parameters from script: " + (err?.message || err));
+      showToast("Could not auto-extract parameters from script: " + (err?.message || err), "error");
     } finally {
       setIsExtractingPackaging(false);
     }
@@ -804,6 +826,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
   const handleGeneratePackaging = async () => {
     const inputs = state.packagingInputs || DEFAULT_PACKAGING_INPUTS;
     setIsGeneratingPackaging(true);
+    setMobilePane('output');
     try {
       // Independent Thumbnail & Metadata Language (Never fallback to storyboard state.language)
       let targetLang = (inputs.language && inputs.language !== 'Auto Detect')
@@ -830,9 +853,10 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
         ...prev,
         packagingResult: result
       }));
+      showToast("Thumbnail prompt, titles, and description ready.", "success");
     } catch (err: any) {
       console.error("Thumbnail/Metadata generation failed:", err);
-      alert(`Failed to generate thumbnail and metadata: ${err?.message || err}`);
+      showToast(`Failed to generate thumbnail and metadata: ${err?.message || err}`, "error");
     } finally {
       setIsGeneratingPackaging(false);
     }
@@ -844,34 +868,34 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
   const hasIncomplete = totalBeats > 0 && completedCount < totalBeats;
 
   return (
-    <div className="h-screen bg-slate-950 text-slate-200 flex flex-col font-sans overflow-hidden">
+    <div className="min-h-screen md:h-screen bg-slate-950 text-slate-200 flex flex-col font-sans md:overflow-hidden">
       {/* Top Header */}
-      <header className="h-16 border-b border-slate-800 flex items-center justify-between px-6 bg-slate-900 z-20 flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-red-600 rounded flex items-center justify-center font-bold text-white shadow-lg">V</div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-white">Vengeance Studio</h1>
-            <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Storyboard & Metadata Suite</p>
-          </div>
+      <header className="border-b border-slate-800 bg-slate-900/95 backdrop-blur-sm z-20 flex-shrink-0 px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-6">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center font-bold text-white shadow-sm shrink-0">V</div>
+          <h1 className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap">
+            Vengeance Studio
+          </h1>
         </div>
 
-        {/* Mode Switcher Tabs with Independent Language Indicators */}
-        <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
+        {/* Workspace Mode Switcher Tabs */}
+        <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
           <button
             type="button"
             onClick={() => setState(prev => ({ ...prev, activeTab: 'storyboard' }))}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer",
+              "flex-1 sm:flex-initial px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0",
               state.activeTab !== 'packaging'
-                ? "bg-slate-800 text-white shadow"
+                ? "bg-slate-800 text-white shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
             )}
             title={`Storyboard visual prompts language: ${state.language}`}
           >
-            <Film className="w-3.5 h-3.5 text-red-500" />
-            <span>Storyboard Beats</span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900/90 text-blue-300 border border-slate-700/60 font-bold ml-0.5 hidden sm:inline">
-              {state.language}
+            <Film className="w-3.5 h-3.5 text-red-500 shrink-0" />
+            <span className="sm:hidden">Storyboard</span>
+            <span className="hidden sm:inline">Storyboard Beats</span>
+            <span className="text-[10px] font-mono text-slate-400 hidden lg:inline">
+              · {state.language}
             </span>
           </button>
 
@@ -879,61 +903,60 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
             type="button"
             onClick={() => setState(prev => ({ ...prev, activeTab: 'packaging' }))}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer relative",
+              "flex-1 sm:flex-initial px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0",
               state.activeTab === 'packaging'
-                ? "bg-red-600 text-white shadow"
+                ? "bg-red-600 text-white shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
             )}
             title={`Thumbnail & metadata language: ${state.packagingInputs?.language || 'Spanish'}`}
           >
-            <Youtube className="w-3.5 h-3.5 fill-current" />
-            <span>Thumbnail & Metadata</span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-bold ml-0.5 hidden sm:inline">
-              {state.packagingInputs?.language || 'Spanish'}
+            <Youtube className="w-3.5 h-3.5 fill-current shrink-0" />
+            <span className="sm:hidden">Packaging</span>
+            <span className="hidden sm:inline">Thumbnail & Metadata</span>
+            <span className={cn(
+              "text-[10px] font-mono hidden lg:inline",
+              state.activeTab === 'packaging' ? "text-red-100" : "text-slate-400"
+            )}>
+              · {state.packagingInputs?.language || 'Spanish'}
             </span>
-            {state.packagingResult && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5" />
-            )}
           </button>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex flex-col items-end">
-            <div className="flex items-center gap-2">
-               {saveStatus === 'saving' && <RefreshCw className="w-3 h-3 text-slate-500 animate-spin" />}
-               {saveStatus === 'saved' && <CheckCircle2 className="w-3 h-3 text-emerald-500" />}
-               <span className="text-[10px] text-slate-400 font-medium">
-                 {saveStatus === 'saving' ? 'Saving...' : 'Draft Saved'}
-               </span>
-            </div>
+        <div className="order-2 sm:order-3 flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="hidden xl:flex items-center gap-1.5 text-[11px] text-slate-400 font-medium whitespace-nowrap">
+            {saveStatus === 'saving' && <RefreshCw className="w-3 h-3 text-slate-400 animate-spin" />}
+            {saveStatus === 'saved' && <CheckCircle2 className="w-3 h-3 text-emerald-500" />}
+            <span>{saveStatus === 'saving' ? 'Saving...' : 'Saved'}</span>
           </div>
-          
-          <div className="h-6 w-px bg-slate-800 mx-2 hidden md:block" />
 
-          <div className="flex items-center gap-2">
-            <button 
+          <div className="h-5 w-px bg-slate-800 hidden xl:block" />
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
               id="reset-session-header-btn"
               type="button"
               onClick={() => setShowResetModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 hover:text-red-400 hover:bg-red-950/40 border border-slate-800 hover:border-red-900/50 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs text-slate-400 hover:text-red-400 hover:bg-red-950/40 border border-slate-800 hover:border-red-900/50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Reset session and clean local storage"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="font-medium text-[11px] hidden sm:inline">Reset Session</span>
+              <span className="font-semibold text-[11px] hidden md:inline">Reset</span>
             </button>
-            <button 
+            <button
               id="export-project-btn"
+              type="button"
               onClick={handleExport}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title="Export Project"
+              className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors cursor-pointer"
+              title="Export Project JSON"
             >
               <Download className="w-4 h-4" />
             </button>
-            <button 
+            <button
               id="import-project-btn"
+              type="button"
               onClick={handleImportClick}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title="Import Project"
+              className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors cursor-pointer"
+              title="Import Project JSON"
             >
               <FileDown className="w-4 h-4" />
             </button>
@@ -942,18 +965,64 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      {/* Mobile Pane Switcher (Visible below md breakpoint so neither panel clips) */}
+      <div className="md:hidden px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center gap-1.5 sticky top-0 z-10 backdrop-blur-sm">
+        <button
+          type="button"
+          onClick={() => setMobilePane('input')}
+          className={cn(
+            "flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
+            mobilePane === 'input'
+              ? "bg-slate-800 text-white shadow-sm"
+              : "text-slate-400 hover:text-slate-200"
+          )}
+        >
+          <Edit3 className="w-3.5 h-3.5" />
+          <span>Script & Pacing</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('output')}
+          className={cn(
+            "flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
+            mobilePane === 'output'
+              ? "bg-red-600 text-white shadow-sm"
+              : "text-slate-400 hover:text-slate-200"
+          )}
+        >
+          {state.activeTab === 'packaging' ? (
+            <>
+              <Youtube className="w-3.5 h-3.5" />
+              <span>Packaging{state.packagingResult ? ' · Ready' : ''}</span>
+            </>
+          ) : (
+            <>
+              <Film className="w-3.5 h-3.5" />
+              <span className="tabular-nums">
+                Storyboard{totalBeats > 0 ? ` (${completedCount}/${totalBeats})` : ''}
+              </span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <main className="flex-1 flex flex-col md:flex-row md:overflow-hidden min-h-0">
         {/* Left: Input Panel */}
-        <section className="w-full md:w-[42%] lg:w-[38%] flex flex-col border-r border-slate-800 bg-slate-950 h-full overflow-hidden">
-          <div className="p-5 flex flex-col flex-1 overflow-y-auto custom-scroll space-y-3">
-            <div className="flex items-center justify-between">
+        <section
+          className={cn(
+            "w-full md:w-[44%] lg:w-[40%] xl:w-[37%] flex-col md:border-r border-slate-800 bg-slate-950 md:h-full md:overflow-hidden",
+            mobilePane === 'input' ? "flex" : "hidden md:flex"
+          )}
+        >
+          <div className="p-4 sm:p-5 flex flex-col flex-1 md:overflow-y-auto custom-scroll space-y-3.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-3">
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                   <Edit3 className="w-3.5 h-3.5" />
                   Script Input
                 </h2>
                 {state.durationEstimate > 0 && (
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 bg-red-600/10 border border-red-600/20 rounded text-red-400 font-mono text-[10px]">
+                  <div className="flex items-center gap-1.5 text-red-400 font-mono text-[11px] tabular-nums">
                     <Clock className="w-3 h-3" />
                     <span>~{Math.ceil(state.durationEstimate)}s</span>
                   </div>
@@ -1158,19 +1227,16 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
 
                 {/* Phase 1: Hook Window */}
                 <div className="p-2.5 rounded-lg bg-slate-950/60 border border-amber-500/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                        Phase 1: Hook Window (First {state.dynamicPacingConfig.hookCutoffSec}s)
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between flex-wrap gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      Phase 1: Hook Window (First {state.dynamicPacingConfig.hookCutoffSec}s)
+                    </span>
                     <span className="text-[9px] font-mono text-amber-400/90 font-semibold">
-                      ⚡ Fast Retention Cuts
+                      Fast Retention Cuts
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="space-y-1">
                       <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
                         Cutoff Until
@@ -1341,20 +1407,17 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
             ) : state.scriptMode === 'timestamped' ? (
               /* ================= 2. TIMESTAMPED WORKFLOW CONTROLS ================= */
               <div className="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                    <span className="text-[11px] font-semibold text-slate-200">
-                      Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono font-bold text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded border border-blue-800/50">
+                <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/80">
+                  <span className="text-[11px] font-semibold text-slate-200 tabular-nums">
+                    Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-blue-400">
                     {state.batchSize || 50} Prompts / Batch
                   </span>
                 </div>
 
                 <div className="space-y-3 pt-0.5">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <Timer className="w-3 h-3 text-red-400" />
@@ -1363,7 +1426,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                       <select
                         value={state.minBeatDuration ?? 0}
                         onChange={(e) => setState(prev => ({ ...prev, minBeatDuration: parseInt(e.target.value, 10) }))}
-                        className="w-full input-base px-2.5 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700"
+                        className="w-full input-base px-2.5 py-2 rounded-lg text-xs text-white bg-slate-900 border-slate-700"
                       >
                         <option value="0">Preserve All (1:1 Exact Match)</option>
                         <option value="2">Merge scenes &lt; 2s</option>
@@ -1379,7 +1442,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                       <select
                         value={state.batchSize || 50}
                         onChange={(e) => setState(prev => ({ ...prev, batchSize: parseInt(e.target.value, 10) }))}
-                        className="w-full input-base px-2.5 py-1.5 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
+                        className="w-full input-base px-2.5 py-2 rounded-lg text-xs text-white bg-slate-900 border-slate-700 font-mono"
                       >
                         <option value="50">50 Prompts / Batch</option>
                         <option value="25">25 Prompts / Batch</option>
@@ -1398,14 +1461,11 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
             ) : (
               /* ================= 3. STANDARD WORKFLOW CONTROLS ================= */
               <div className="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-[11px] font-semibold text-slate-200">
-                      Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/50">
+                <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/80">
+                  <span className="text-[11px] font-semibold text-slate-200 tabular-nums">
+                    Calculated Output: <strong className="text-white font-mono">{beatCalc.beats}</strong> Visual {beatCalc.beats === 1 ? 'Beat' : 'Beats'}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-emerald-400">
                     {state.batchSize || 50} Prompts / Batch
                   </span>
                 </div>
@@ -1428,12 +1488,12 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <button
                         type="button"
                         onClick={() => setState(prev => ({ ...prev, targetBeatCount: 50 }))}
                         className={cn(
-                          "py-1.5 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center flex items-center justify-center gap-1 cursor-pointer",
+                          "py-2 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap",
                           state.targetBeatCount === 50 
                             ? "bg-red-600 text-white border-red-500 shadow-md shadow-red-950" 
                             : "bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white"
@@ -1445,7 +1505,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                         type="button"
                         onClick={() => setState(prev => ({ ...prev, targetBeatCount: 25 }))}
                         className={cn(
-                          "py-1.5 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center cursor-pointer",
+                          "py-2 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center cursor-pointer whitespace-nowrap",
                           state.targetBeatCount === 25 
                             ? "bg-red-600 text-white border-red-500 shadow-md shadow-red-950" 
                             : "bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white"
@@ -1457,7 +1517,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                         type="button"
                         onClick={() => setState(prev => ({ ...prev, targetBeatCount: undefined }))}
                         className={cn(
-                          "py-1.5 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center cursor-pointer",
+                          "py-2 px-2 rounded-lg text-xs font-mono font-bold transition-all border text-center cursor-pointer whitespace-nowrap",
                           state.targetBeatCount === undefined 
                             ? "bg-red-600 text-white border-red-500 shadow-md shadow-red-950" 
                             : "bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white"
@@ -1476,13 +1536,13 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                             const val = e.target.value === '' ? undefined : Math.max(1, parseInt(e.target.value, 10));
                             setState(prev => ({ ...prev, targetBeatCount: val }));
                           }}
-                          className="w-full h-full py-1 px-2 rounded-lg text-xs font-mono text-white bg-slate-900 border border-slate-700 text-center placeholder:text-slate-600 focus:border-red-500 outline-none"
+                          className="w-full h-full min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-mono text-white bg-slate-900 border border-slate-700 text-center placeholder:text-slate-600 focus:border-red-500 outline-none"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {/* Beat Duration */}
                     <div className="space-y-1">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
@@ -1539,7 +1599,12 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
         </section>
 
         {/* Right: Output Panel */}
-        <section className="flex-1 flex flex-col bg-slate-950 overflow-hidden">
+        <section
+          className={cn(
+            "flex-1 flex-col bg-slate-950 md:h-full md:overflow-hidden min-w-0",
+            mobilePane === 'output' ? "flex" : "hidden md:flex"
+          )}
+        >
           {state.activeTab === 'packaging' ? (
             <PackagingStudio
               script={state.text}
@@ -1560,118 +1625,142 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
           ) : (
             <>
               {/* Action Header */}
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex gap-4 flex-1 min-w-[200px]">
-              <div className="relative flex-1">
-                <select 
-                  className="w-full input-base pl-3 pr-8 py-2 rounded-lg text-xs font-bold text-slate-300 uppercase tracking-wider appearance-none cursor-pointer"
-                  value={state.imageStyle}
-                  onChange={(e) => setState(prev => ({ ...prev, imageStyle: e.target.value as ImageStyle }))}
-                >
-                  <option value={ImageStyle.MEXICAN_WESTERN_1930S}>🌵 Mexican Telenovela Western 1930s</option>
-                  <option value={ImageStyle.FACELESS_SILHOUETTE}>👤 Faceless Silhouette (Mexican Interior)</option>
-                  <option value={ImageStyle.FINANCE_SKETCHNOTE}>📓 Finance Sketchnote</option>
-                  <option value={ImageStyle.TELENOVELA_DRAMA}>🎭 Telenovela Drama Illustration</option>
-                  <option value={ImageStyle.QALB_NOOR}>🔒 QALB NOOR (LOCKED)</option>
-                  <option value={ImageStyle.NOIR_90S}>90s Mystery Noir</option>
-                  <option value={ImageStyle.STICKMAN}>Stickmen Animation Style</option>
-                  <option value={ImageStyle.CINEMATIC}>Modern Cinematic</option>
-                  <option value={ImageStyle.NOIR}>Classic Noir</option>
-                  <option value={ImageStyle.GRITTY}>Gritty / Raw</option>
-                  <option value={ImageStyle.CYBERPUNK}>Cyberpunk</option>
-                  <option value={ImageStyle.ANIME}>Anime Style</option>
-                  <option value={ImageStyle.CUSTOM}>Custom Style...</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
-              </div>
+              <div className="p-3.5 sm:p-4 border-b border-slate-800 bg-slate-900/50 space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-0">
+                    <div className="relative">
+                      <select
+                        className="w-full input-base pl-3 pr-8 py-2.5 rounded-lg text-xs font-bold text-slate-200 tracking-wide appearance-none cursor-pointer"
+                        value={state.imageStyle}
+                        onChange={(e) => setState(prev => ({ ...prev, imageStyle: e.target.value as ImageStyle }))}
+                        aria-label="Visual Style Preset"
+                      >
+                        <option value={ImageStyle.CINEMATIC_HISTORICAL_ENGRAVING}>The Unseen Past (Historical Engraving)</option>
+                        <option value={ImageStyle.MEXICAN_WESTERN_1930S}>Mexican Telenovela Western 1930s</option>
+                        <option value={ImageStyle.FACELESS_SILHOUETTE}>Faceless Silhouette (Mexican Interior)</option>
+                        <option value={ImageStyle.FINANCE_SKETCHNOTE}>Finance Sketchnote</option>
+                        <option value={ImageStyle.TELENOVELA_DRAMA}>Telenovela Drama Illustration</option>
+                        <option value={ImageStyle.QALB_NOOR}>Qalb Noor (Sacred Geometry)</option>
+                        <option value={ImageStyle.NOIR_90S}>90s Mystery Noir</option>
+                        <option value={ImageStyle.STICKMAN}>Stickmen Animation Style</option>
+                        <option value={ImageStyle.PREHISTORIC_COMPARISON}>Prehistoric Comparison (Normal vs Ancient)</option>
+                        <option value={ImageStyle.CINEMATIC}>Modern Cinematic</option>
+                        <option value={ImageStyle.NOIR}>Classic Noir</option>
+                        <option value={ImageStyle.GRITTY}>Gritty / Raw</option>
+                        <option value={ImageStyle.CYBERPUNK}>Cyberpunk</option>
+                        <option value={ImageStyle.ANIME}>Anime Style</option>
+                        <option value={ImageStyle.CUSTOM}>Custom Style...</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                    </div>
 
-              <div className="relative flex-1">
-                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none text-slate-400">
-                  <Languages className="w-3.5 h-3.5 text-blue-400" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hidden xl:inline">
-                    Storyboard:
-                  </span>
+                    <div className="relative">
+                      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none text-slate-400">
+                        <Languages className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hidden xl:inline">
+                          Prompts:
+                        </span>
+                      </div>
+                      <select
+                        id="storyboard-beats-language-select"
+                        className="w-full input-base pl-8 xl:pl-24 pr-8 py-2.5 rounded-lg text-xs font-bold text-slate-200 tracking-wide appearance-none cursor-pointer"
+                        value={state.language}
+                        onChange={(e) => setState(prev => ({ ...prev, language: e.target.value }))}
+                        title="Target language specifically for Storyboard Beat visual prompts"
+                        aria-label="Prompt Target Language"
+                      >
+                        <option value="Auto Detect">Auto Detect (Script)</option>
+                        <option value="English">English</option>
+                        <option value="Spanish">Spanish (Español)</option>
+                        <option value="Portuguese">Portuguese (Português)</option>
+                        <option value="French">French (Français)</option>
+                        <option value="German">German (Deutsch)</option>
+                        <option value="Italian">Italian (Italiano)</option>
+                        <option value="Japanese">Japanese (日本語)</option>
+                        <option value="Korean">Korean (한국어)</option>
+                        <option value="Chinese">Chinese (中文)</option>
+                        <option value="Arabic">Arabic (العربية)</option>
+                        <option value="Russian">Russian (Русский)</option>
+                        <option value="Hindi">Hindi (हिन्दी)</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                    {hasIncomplete && !state.isGenerating && (
+                      <button
+                        type="button"
+                        onClick={handleResumeGeneration}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
+                        title="Resume generation from last completed beat"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span className="tabular-nums">Resume ({completedCount}/{totalBeats})</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      id="generate-storyboard-btn"
+                      onClick={state.isGenerating ? stopGeneration : handleGenerateStoryboard}
+                      className={cn(
+                        "flex-1 sm:flex-initial px-5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap",
+                        state.isGenerating
+                          ? "bg-slate-800 text-red-400 hover:bg-slate-700 border border-red-500/30"
+                          : !state.text.trim()
+                            ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 hover:text-white"
+                            : "bg-red-600 hover:bg-red-500 text-white"
+                      )}
+                    >
+                      {state.isGenerating ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 text-red-400 animate-spin" />
+                          <span>Stop Generation</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-3.5 h-3.5 fill-current" />
+                          <span className="tabular-nums">
+                            {hasIncomplete
+                              ? `Restart All (${beatCalc.beats} Beats)`
+                              : beatCalc.beats > 0
+                                ? `Generate (${beatCalc.beats} Beats)`
+                                : 'Generate Storyboard'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <select 
-                  id="storyboard-beats-language-select"
-                  className="w-full input-base pl-8 xl:pl-28 pr-8 py-2 rounded-lg text-xs font-bold text-slate-300 uppercase tracking-wider appearance-none cursor-pointer"
-                  value={state.language}
-                  onChange={(e) => setState(prev => ({ ...prev, language: e.target.value }))}
-                  title="Target language specifically for Storyboard Beat visual prompts"
-                >
-                  <option value="Auto Detect">Auto Detect (Script)</option>
-                  <option value="English">English</option>
-                  <option value="Spanish">Spanish (Español)</option>
-                  <option value="Portuguese">Portuguese (Português)</option>
-                  <option value="French">French (Français)</option>
-                  <option value="German">German (Deutsch)</option>
-                  <option value="Italian">Italian (Italiano)</option>
-                  <option value="Japanese">Japanese (日本語)</option>
-                  <option value="Korean">Korean (한국어)</option>
-                  <option value="Chinese">Chinese (中文)</option>
-                  <option value="Arabic">Arabic (العربية)</option>
-                  <option value="Russian">Russian (Русский)</option>
-                  <option value="Hindi">Hindi (हिन्दी)</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
+
+                {state.imageStyle === ImageStyle.CUSTOM && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                    <label htmlFor="custom-style-input" className="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
+                      Custom Visual Style:
+                    </label>
+                    <input
+                      id="custom-style-input"
+                      type="text"
+                      value={state.customStyle || ''}
+                      onChange={(e) => setState(prev => ({ ...prev, customStyle: e.target.value }))}
+                      placeholder="e.g., 1970s Italian giallo cinema, warm tungsten rim light, 35mm Kodak grain, shallow DOF..."
+                      className="flex-1 input-base px-3 py-2 rounded-lg text-xs text-white"
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {hasIncomplete && !state.isGenerating && (
-                <button
-                  onClick={handleResumeGeneration}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-lg cursor-pointer animate-pulse"
-                  title="Resume generation from last completed beat"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Resume ({completedCount}/{totalBeats})</span>
-                </button>
-              )}
-
-              <button 
-                id="generate-storyboard-btn"
-                onClick={state.isGenerating ? stopGeneration : handleGenerateStoryboard}
-                className={cn(
-                  "px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg cursor-pointer",
-                  state.isGenerating 
-                    ? "bg-slate-800 text-red-400 hover:bg-slate-700 border border-red-500/30" 
-                    : !state.text.trim()
-                      ? "bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 hover:text-white"
-                      : "bg-red-600 hover:bg-red-700 text-white"
-                )}
-              >
-                {state.isGenerating ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 text-red-400 animate-spin" />
-                    <span>Stop Generation</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-3.5 h-3.5 fill-current" />
-                    <span>
-                      {hasIncomplete 
-                        ? `Restart All (${beatCalc.beats} Beats)` 
-                        : beatCalc.beats > 0 
-                          ? `Generate Storyboard (${beatCalc.beats} Beats)` 
-                          : 'Generate Storyboard'}
-                    </span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
 
           {/* Banner notification for error / validation details */}
           {errorDetails && !state.isGenerating && (
-            <div className="mx-6 mt-3 p-3 rounded-lg bg-red-950/40 border border-red-800/60 flex items-start justify-between gap-3 text-red-300 text-xs">
+            <div className="mx-3.5 sm:mx-6 mt-3 p-3 rounded-lg bg-red-950/40 border border-red-800/60 flex items-start justify-between gap-3 text-red-300 text-xs">
               <div className="flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
                 <span className="leading-relaxed">{errorDetails}</span>
               </div>
               <button 
                 onClick={() => setErrorDetails(null)} 
-                className="text-red-400 hover:text-white text-[10px] font-bold uppercase cursor-pointer"
+                className="text-red-400 hover:text-white text-[10px] font-bold uppercase cursor-pointer shrink-0"
               >
                 Dismiss
               </button>
@@ -1679,7 +1768,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
           )}
 
           {/* Results List */}
-          <div className="flex-1 overflow-y-auto custom-scroll p-6">
+          <div className="flex-1 overflow-y-auto custom-scroll p-3.5 sm:p-6">
             <AnimatePresence mode="wait">
               {state.isGenerating && state.imagePrompts.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-6">
@@ -1828,28 +1917,26 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                       {state.characters && state.characters.length > 0 && (
                         <div>
                           <div className="flex items-center gap-2 mb-2.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
                               Canonical Character Roster ({state.characters.length})
                             </h4>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {state.characters.map((char, i) => (
-                              <div key={i} className="card-base p-3.5 border-l-2 border-l-red-600/70 bg-slate-900/60 space-y-2.5">
-                                <div className="flex items-center justify-between mb-1">
-                                  <h5 className="text-[11px] font-bold text-white font-mono tracking-wider">{char.name}</h5>
-                                  <span className="text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-950/70 text-red-400 border border-red-900/40 font-semibold">
-                                    Locked Character
+                              <div key={i} className="card-base p-3.5 bg-slate-900/70 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <h5 className="text-xs font-bold text-white font-mono tracking-wide truncate">{char.name}</h5>
+                                  <span className="text-[10px] text-red-400 font-semibold shrink-0">
+                                    Locked
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-slate-400 italic leading-relaxed">{char.appearance}</p>
+                                <p className="text-[11px] text-slate-400 leading-relaxed">{char.appearance}</p>
 
                                 {/* Locked Dress Color & Outfit Wardrobe Lock */}
                                 <div className="pt-2 border-t border-slate-800/80 space-y-2">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[9px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1 font-mono">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                      Dress Color:
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 font-mono">
+                                      Dress Color
                                     </span>
                                     <input
                                       type="text"
@@ -1864,14 +1951,14 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                                           return { ...prev, characters: nextChars };
                                         });
                                       }}
-                                      className="text-[10px] font-mono font-bold text-amber-200 bg-amber-950/40 border border-amber-800/50 rounded px-2 py-0.5 focus:border-amber-400 outline-none w-36 sm:w-44 text-right"
+                                      className="text-[11px] font-mono font-semibold text-amber-200 bg-slate-950 border border-slate-800 rounded px-2 py-1 focus:border-amber-400 outline-none w-36 sm:w-44 text-right"
                                       title="Locked dress/clothing color repeated across all storyboard beats to prevent wardrobe drift"
                                     />
                                   </div>
                                   
                                   <div className="space-y-1">
-                                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono block">
-                                      Locked Wardrobe:
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 font-mono block">
+                                      Locked Wardrobe
                                     </span>
                                     <input
                                       type="text"
@@ -1886,7 +1973,7 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                                           return { ...prev, characters: nextChars };
                                         });
                                       }}
-                                      className="w-full text-[10px] font-mono text-slate-300 bg-slate-950/60 border border-slate-800 rounded px-2 py-1 focus:border-red-500/50 outline-none"
+                                      className="w-full text-[11px] font-mono text-slate-300 bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 focus:border-red-500/50 outline-none"
                                       title="Exact clothing items locked across all storyboard beats"
                                     />
                                   </div>
@@ -1900,21 +1987,20 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                       {state.environments && state.environments.length > 0 && (
                         <div>
                           <div className="flex items-center gap-2 mb-2.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
                               Master Scene Environments ({state.environments.length})
                             </h4>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {state.environments.map((env, i) => (
-                              <div key={i} className="card-base p-3.5 border-l-2 border-l-cyan-500/70 bg-slate-900/60">
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <h5 className="text-[11px] font-bold text-cyan-300 font-mono tracking-wider">{env.name}</h5>
-                                  <span className="text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-950/70 text-cyan-400 border border-cyan-900/40 font-semibold">
-                                    Locked Setting
+                              <div key={i} className="card-base p-3.5 bg-slate-900/70">
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <h5 className="text-xs font-bold text-cyan-300 font-mono tracking-wide truncate">{env.name}</h5>
+                                  <span className="text-[10px] text-cyan-400 font-semibold shrink-0">
+                                    Locked
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-slate-400 italic leading-relaxed">{env.visualDetails}</p>
+                                <p className="text-[11px] text-slate-400 leading-relaxed">{env.visualDetails}</p>
                               </div>
                             ))}
                           </div>
@@ -2138,35 +2224,18 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
           </>
           )}
           
-          {/* Simple Status Footer */}
-          <footer className="h-8 border-t border-slate-800 px-6 flex items-center justify-between text-[9px] text-slate-700 font-bold uppercase tracking-widest">
-            <span>Vengeance v1.2</span>
-            <div className="flex gap-4 items-center">
-              <span className={cn("w-1.5 h-1.5 rounded-full", (state.isGenerating || isGeneratingPackaging) ? "bg-amber-500 animate-pulse" : "bg-emerald-500")} />
-              <span>{(state.isGenerating || isGeneratingPackaging) ? "Processing" : "Ready"}</span>
-            </div>
-          </footer>
         </section>
       </main>
-
-      {/* Floating Reset Button */}
-      <button 
-        id="floating-reset-session-btn"
-        onClick={() => setShowResetModal(true)}
-        className="fixed bottom-12 right-6 p-3 bg-slate-900 border border-slate-800 rounded-full text-slate-500 hover:text-red-400 hover:border-red-500/50 transition-all shadow-xl cursor-pointer"
-        title="Reset Session & Clear Local Storage"
-      >
-        <RotateCcw className="w-4 h-4" />
-      </button>
 
       {/* Reset Confirmation Modal */}
       <AnimatePresence>
         {showResetModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.15 }}
               className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-start gap-3.5">
@@ -2179,11 +2248,6 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                     This will permanently delete your active script, storyboard visual prompts, YouTube packaging parameters, and wipe all saved draft data from your browser's local storage.
                   </p>
                 </div>
-              </div>
-
-              <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-lg flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                <span>Storage Target:</span>
-                <span className="text-red-400 font-semibold">localStorage (vengeance_studio_project)</span>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -2199,10 +2263,10 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
                   type="button"
                   id="confirm-reset-session-btn"
                   onClick={handleResetSession}
-                  className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors flex items-center gap-1.5 shadow-lg shadow-red-950 cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors flex items-center gap-1.5 shadow-lg cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Yes, Reset & Clear</span>
+                  <span>Reset & Clear</span>
                 </button>
               </div>
             </motion.div>
@@ -2210,17 +2274,38 @@ Victor turned slowly, his jaw clenched in fury as the shadows flickered across h
         )}
       </AnimatePresence>
 
-      {/* Success Notification Toast */}
+      {/* Non-Blocking Toast Notification */}
       <AnimatePresence>
-        {resetToast && (
+        {toast && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            className="fixed top-16 right-6 z-50 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-950/90 border border-emerald-700/60 text-emerald-300 text-xs font-medium shadow-xl"
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.15 }}
+            className={cn(
+              "fixed top-16 right-4 sm:right-6 z-50 max-w-sm flex items-start gap-2.5 px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-sm",
+              toast.type === 'error'
+                ? "bg-red-950/95 border-red-700/70 text-red-200"
+                : toast.type === 'success'
+                  ? "bg-emerald-950/95 border-emerald-700/70 text-emerald-200"
+                  : "bg-slate-900/95 border-slate-700 text-slate-200"
+            )}
+            role="status"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{resetToast}</span>
+            {toast.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            )}
+            <span className="leading-snug">{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="text-slate-400 hover:text-white text-[11px] font-bold ml-1 cursor-pointer"
+              aria-label="Close notification"
+            >
+              ×
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

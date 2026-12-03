@@ -28,6 +28,8 @@ export enum ImageStyle {
   NOIR_90S = 'noir-90s',
   STICKMAN = 'stickman',
   QALB_NOOR = 'qalb-noor',
+  CINEMATIC_HISTORICAL_ENGRAVING = 'cinematic-historical-engraving',
+  PREHISTORIC_COMPARISON = 'prehistoric-comparison',
   CUSTOM = 'custom'
 }
 
@@ -152,6 +154,115 @@ export interface StoryWallResult {
   variations: StoryWallVariation[];
 }
 
+export interface AntiBleedThumbnailConcept {
+  core_emotional_theme: string;
+  background_setting: string;
+  character_avatar: string;
+}
+
+export interface AntiBleedTextLayout {
+  white_text_lines: string[];
+  yellow_highlight_lines: string[];
+  full_combined_text_preview: string;
+  ideogramPrompt?: string;
+  wordCount?: number;
+}
+
+export interface AntiBleedResult {
+  thumbnail_concept: AntiBleedThumbnailConcept;
+  thumbnail_text_layout: AntiBleedTextLayout;
+}
+
+export interface UltraDense90WordVariation {
+  id: number;
+  strategy: string; // 'Variant 1: Cruel Betrayal' | 'Variant 2: Hidden Evidence' | 'Variant 3: Shocking Twist'
+  line1_2_white: string; // [10-12w deep background / 10-12w loyalty]
+  line3_4_white: string; // [10-12w betrayal / 10-12w humiliation]
+  line5_6_cyan: string; // [10-12w silent realization / 10-12w hidden trap]
+  line7_yellow_bar: string; // [10-12w massive cliffhanger]
+  line8_red_bar: string; // [8-10w final shocking twist]
+  totalWordCount: number; // exactly 75 to 95 words
+  characterName: string;
+  characterDesc: string;
+  midjourneyPrompt: string; // single dense comma-separated string
+}
+
+export interface UltraDense90WordResult {
+  protagonistDescription?: string;
+  variations: UltraDense90WordVariation[];
+}
+
+export interface UnseenPastCharacterSheet {
+  characterId?: string;
+  characterName?: string;
+  historicalIdentity?: string;
+  roleInHistory?: string;
+  approximateAge?: string;
+  demographics?: string;
+  gender?: string;
+  facialStructure?: string;
+  facialFeatures?: string;
+  hairStyleColor?: string;
+  hair?: string;
+  skinAppearance?: string;
+  bodyType?: string;
+  clothingFabric?: string;
+  periodClothing?: string;
+  footwear?: string;
+  accessories?: string;
+  equipment?: string;
+  historicalObject?: string;
+  distinctiveFeatures?: string;
+  distinctiveMarks?: string;
+  expression?: string;
+  emotionalDemeanor?: string;
+  referencePrompt?: string;
+  midjourneyPromptAnchor?: string;
+}
+
+export interface UnseenPastTitleItem {
+  title: string;
+  category: 'curiosity' | 'emotional' | 'search' | 'human-centered' | 'short';
+  curiosityScore: number;
+  clarityScore: number;
+  accuracyScore: number;
+  emotionalScore?: number;
+  distinctivenessScore?: number;
+  recommended?: boolean;
+  recommendationReason?: string;
+}
+
+export interface UnseenPastResult {
+  visualIdentity: string; // "Cinematic Historical Engraving"
+  masterImagePrompt: string;
+  characterConsistencySystem: {
+    ruleSummary: string;
+    characters: UnseenPastCharacterSheet[];
+  };
+  thumbnailConcept: {
+    dominantSubject: string; // Occupies 35-60% of image
+    visualHook: string; // Compelling visual contradiction or danger
+    lightingChiaroscuro: string;
+    thumbnailPromptNoText: string; // Strict: No text generated inside image
+    typographyGuide: {
+      text: string; // 2-4 words max, e.g. "TRAPPED INSIDE"
+      font: string; // "Cinzel Bold"
+      color: string; // "Parchment White / Bone White"
+      accent: string; // "Muted Crimson"
+      placement: string; // "Left" or "Right"
+    };
+  };
+  titleEvaluations?: UnseenPastTitleItem[];
+  documentaryDescription: {
+    section1Opening: string;
+    section2Summary: string;
+    section3Chapters: string;
+    section4Sources: string;
+    section5Disclosure: string;
+    section6Signoff: string;
+  };
+}
+
 export interface PackagingResult {
   preset: string;
   language?: string;
@@ -161,6 +272,9 @@ export interface PackagingResult {
   v7CopySet?: V7ThumbnailCopySet;
   justiceStamp?: JusticeStampResult;
   storyWall?: StoryWallResult;
+  antiBleed?: AntiBleedResult;
+  ultraDense90Word?: UltraDense90WordResult;
+  unseenPast?: UnseenPastResult;
   titles: {
     variantA: string; // Directa
     variantB: string; // Pregunta / Intriga
